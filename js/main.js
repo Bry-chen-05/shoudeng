@@ -256,9 +256,25 @@ window.G = window.G || {};
     $("fade").style.opacity = 1;
     await story.start(saveData);
   }
-  $("startBtn").addEventListener("click", () => { if (G.Save) G.Save.clear(); begin(false, null); });
-  // 有自动存档时，在标题页显示“继续守祠”按钮
-  {
+  const endingPreview = new URLSearchParams(location.search).get('ending') === '1';
+  if (endingPreview) {
+    $('startBtn').textContent = '播放完整结尾 CG';
+    $('startBtn').addEventListener('click', async () => {
+      G.Audio.init();
+      $('title').classList.add('gone');
+      $('hud').classList.add('hidden');
+      started = true;
+      world.set('curtain', true);
+      world.set('inner', true);
+      world.set('nicheOpen', true);
+      world.set('mirror', true);
+      world.set('fifthOut', false);
+      if (G.Cine) await G.Cine.ending(true);
+      if (story && story.finish) await story.finish(true);
+    }, { once: true });
+  } else {
+    $("startBtn").addEventListener("click", () => { if (G.Save) G.Save.clear(); begin(false, null); });
+    // 有自动存档时，在标题页显示“继续守祠”按钮
     const sv = G.Save && G.Save.load();
     const cb = $('continueBtn');
     if (cb && sv && sv.day >= 2) {

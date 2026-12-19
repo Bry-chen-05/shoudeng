@@ -400,7 +400,7 @@ G.Story = function (world, player, camera) {
       ${egg ? `<p>弟弟在名册上，一笔一画地补上了你的名字：沈平。</p><p>名册的最后一页，是十二年前一行歪歪扭扭的小字：</p><p class="kai big2">我想留下来。</p><p>现在，你可以走了。</p>`
             : `<p>第五盏灯灭了。</p><p>年初一的早上，四盏灯都还亮着。祠堂里再也没有人半夜剪灯芯。</p><p>名册上“阿平”那一页，墨迹慢慢淡了下去。</p>`}
       <p class="credit">配乐：《Zen Garden》 Silverman Sound（silvermansound.com），CC BY 4.0</p>
-      <p class="credit">配音：F5-TTS 声音克隆。祖父的音色参考 SeniorTalk 老年人对话语音数据集（北京智源人工智能研究院），CC BY-NC-SA 4.0；其他人参考 AISHELL-3 语音数据集（希尔贝壳），Apache 2.0</p>
+      <p class="credit">配音：Qwen3-TTS-1.7B（外祖父十日病情递进配音、旁白）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）</p>
       <div class="center"><button class="act" id="again">从头再玩</button></div></div>`, "ending");
     document.getElementById('again').onclick = () => { clearSave(); location.reload(); };
     clearSave();
@@ -423,7 +423,7 @@ G.Story = function (world, player, camera) {
       UI.clearSay(); UI.closePanel();
       return startDay(S.day);
     },
-    C, startDay,
+    C, startDay, finish,
   });
   return api;
 };
