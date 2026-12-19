@@ -1,0 +1,429 @@
+// 剧情引擎：十天，每天 = 一间密室。每天的流程：
+//   晨（量灯）→ 昼（当天的主线谜题，一定能解开）→ 天黑回东厢（门自动关上）→ 睡下 → 子时的影子戏（自动播放）→ 下一天
+// 每天的具体内容在 days.js。这里是通用部分：物品、线索、提示、锁、排序谜题、名册、睡觉、结局。
+window.G = window.G || {};
+G.Story = function (world, player, camera) {
+  const UI = G.UI, A = G.Audio, W = world, R = world.refs, P = player;
+  const CN = '〇一二三四五六七八九十';
+  const DAYS = G.DAYS;
+  const S = {
+    day: 0, step: '', items: {}, clues: {}, hint: 0, done: false, flags: {}, signed: false,
+    recorded: 0, measuredToday: false, ending: null,
+  };
+  const api = { S, locked: false };
+  const day = () => DAYS[S.day - 1];
+  const wait = ms => new Promise(r => setTimeout(r, ms / (G.SPEED || 1)));
+
+  // ---------- 小工具 ----------
+  const say = (who, text, dur, cb) => UI.say(who, text, dur, cb);
+  const narr = (text, dur, cb) => UI.narr(text, dur, cb);
+  function setStep(id) { S.step = id; S.hint = 0; UI.tip(null); refreshObjective(); if (id === 'evening') W.set('east', 1); }
+  function refreshObjective() {
+    const d = day(); if (!d) return;
+    let o = (d.obj && d.obj[S.step]) || COMMON_OBJ[S.step] || '';
+    if (typeof o === 'function') o = o(C);
+    UI.objective(o);
+  }
+  const COMMON_OBJ = {
+    measure: '晨：量一量供桌上的四盏命灯',
+    night: () => `子时：${day().night.obj}`,
+    sleep: "门关上了。在自己的铺盖上睡下",
+    evening: "天快黑了。想看的再四处看看；看完了，就回东厢睡觉",
+    free: '四处看看',
+  };
+  function give(id, name) { S.items[id] = name; A.unlock(); UI.toast(`<b>获得</b>　${name}`); renderInv(); }
+  function take(id) { delete S.items[id]; renderInv(); }
+  const has = id => !!S.items[id];
+  function renderInv() {
+    const el = document.getElementById('inv'); if (!el) return;
+    const names = Object.values(S.items); el.innerHTML = names.length ? '<span class="label">随身</span>' + names.map(n => `<span class="it">${n}</span>`).join('') : '';
+  }
+  function clue(id) {
+    const d = day(); const key = d.n + ':' + id; if (S.clues[key] || !d.clues[id]) return;
+    S.clues[key] = true; A.clue();
+    UI.toast(`<b>◆ 记下一条线索</b>「${d.clues[id].t}」　今天 ${todayClues()}/5　<span class="dim">按 J 查看</span>`);
+    if (d.onClue) d.onClue(C, id);
+  }
+  const todayClues = () => Object.keys(S.clues).filter(k => k.startsWith(S.day + ':')).length;
+  const totalClues = () => Object.keys(S.clues).length;
+  const TOTAL = () => DAYS.filter(d => d.clues).reduce((a, d) => a + Object.keys(d.clues).length, 0);
+
+  // ---------- 面板 ----------
+  function notePanel(title, html, cls = 'paper', onClose) { A.paper(); UI.openPanel(`<h2>${title}</h2>${html}`, cls, onClose); }
+  function lockPanel(o) {
+    A.tick(); const n = o.code.length; const v = new Array(n).fill(0);
+    const lab = i => o.labels && o.labels[i] ? `<div class="lab">${o.labels[i]}</div>` : '';
+    const dial = i => `<div class="dial">${lab(i)}<button data-d="${i}" data-s="1">▲</button><div class="num" id="d${i}">${CN[0]}</div><button data-d="${i}" data-s="-1">▼</button></div>`;
+    UI.openPanel(`<h2>${o.title}</h2><p class="dim center">${o.desc || ''}</p>${o.plate ? `<div class="plate">${o.plate}</div>` : ''}
+      <div class="lock" id="lock">${v.map((_, i) => dial(i)).join('')}</div>
+      <div class="center"><button class="act" id="pull">${o.btn || '打开'}</button></div>
+      <p class="dim center small">卡住了，可以去问问${o.helper || day().helper || '祖父'}。</p>`, 'metal');
+    document.querySelectorAll('.dial button').forEach(b => b.onclick = () => {
+      const i = +b.dataset.d; v[i] = (v[i] + (+b.dataset.s) + 10) % 10; document.getElementById('d' + i).textContent = CN[v[i]]; A.tick();
+    });
+    document.getElementById('pull').onclick = () => {
+      if (v.join('') === o.code) { A.unlock(); UI.closePanel(); G.Main.relock(); o.onOk(); }
+      else { A.clunk(); const l = document.getElementById('lock'); l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake'); }
+    };
+  }
+  // 排序：点两个交换位置，排对了自动完成
+  function orderPanel(o) {
+    A.tick(); const cur = o.start.slice(); let solved = false;
+    const draw = () => {
+      document.getElementById('ord').innerHTML = cur.map((t, i) => `<button class="tile ${sel === i ? 'sel' : ''}" data-i="${i}">${o.render ? o.render(t) : t}</button>`).join('');
+      document.querySelectorAll('#ord .tile').forEach(b => b.onclick = () => {
+        if (solved) return;
+        const i = +b.dataset.i; A.tick();
+        if (sel === null) sel = i; else { [cur[sel], cur[i]] = [cur[i], cur[sel]]; sel = null; if (o.onSwap) o.onSwap(cur); }
+        draw();
+        if (cur.join('|') === o.target.join('|')) {
+          solved = true;
+          setTimeout(() => { A.unlock(); UI.closePanel(); G.Main.relock(); o.onOk(); }, 500);
+        }
+      });
+    };
+    let sel = null;
+    UI.openPanel(`<h2>${o.title}</h2><p class="dim">${o.desc}</p><div class="ord ${o.vertical ? 'vert' : ''}" id="ord"></div><p class="dim small">点一个，再点另一个，两者交换位置。</p>`, 'paper');
+    draw();
+  }
+  function confirmPanel(title, text, yes, no, onYes, onNo) {
+    UI.openPanel(`<h2>${title}</h2><p>${text}</p><div class="center"><button class="act" id="cy">${yes}</button><button class="act ghost" id="cn">${no}</button></div>`, 'paper', () => { if (onNo && !answered) onNo(); });
+    let answered = false;
+    document.getElementById('cy').onclick = () => { answered = true; UI.closePanel(); G.Main.relock(); onYes(); };
+    document.getElementById('cn').onclick = () => { answered = true; UI.closePanel(); G.Main.relock(); if (onNo) onNo(); };
+  }
+
+  // ---------- 量灯与名册 ----------
+  const LAMP_NAMES = ['沈老', '沈德', '柳氏', '沈安'], LAMP_WHO = ['祖父', '父亲', '母亲', '次子'];
+  const fmt = v => { let c = Math.floor(v + 1e-6), f = Math.round((v - c) * 10); if (f >= 10) { c++; f = 0; } return (c ? CN[c] + '寸' : '') + (f ? CN[f] + '分' : (c ? '' : '〇')); };
+  function measurePanel() {
+    const d = day(), prev = DAYS[S.day - 2];
+    const rows = d.lamps.map((v, i) => {
+      const pct = Math.max(2, Math.min(100, v * 10));
+      const pMark = prev ? `<span class="m-prev" style="left:${Math.min(100, prev.lamps[i] * 10)}%" title="昨日刻度"></span>` : '';
+      return `<tr><td class="nm">${LAMP_NAMES[i]}</td><td class="rel">${LAMP_WHO[i]}</td>
+        <td class="val"><span class="m-bar-wrap"><span class="m-bar ${v <= 2.0 ? 'low' : ''}" style="width:${pct}%"></span>${pMark}</span><span class="ink">${fmt(v)}</span></td></tr>`;
+    }).join('');
+    A.tick();
+    UI.openPanel(`<h2>量灯 · ${d.date}</h2><table class="reg"><tr><th>名</th><th>分</th><th>灯芯（满十寸${prev ? ' · 竖线为昨日' : ''}）</th></tr>${rows}</table>
+      ${d.measureNote ? `<p class="note">${d.measureNote}</p>` : ''}<p class="dim small">数字已记进守祠名册。</p>`, 'paper', () => { G.Main.relock(); afterMeasure(); });
+    S.recorded = S.day; S.measuredToday = true;
+  }
+  function afterMeasure() { if (S.step === 'measure') { const d = day(); if (d.afterMeasure) d.afterMeasure(C); } }
+  function registryPanel() {
+    A.paper(); const d = day();
+    const head = '<tr><th>日子</th><th>沈老</th><th>沈德</th><th>柳氏</th><th>沈安</th></tr>';
+    const rows = DAYS.slice(0, Math.max(1, S.recorded)).map(x => S.recorded >= x.n && !(x.n === 1 && !S.signed)
+      ? `<tr><td class="rel">${x.date.split(' ')[0]}</td>${x.lamps.map(v => `<td><span class="ink sm">${fmt(v)}</span></td>`).join('')}</tr>` : '').join('');
+    const extra = d.registry ? d.registry(C) : '';
+    UI.openPanel(`<div class="book"><div class="bh"><h2>守祠名册</h2><div class="date">${d.date}</div></div>
+      <table class="reg reg5">${head}${rows || '<tr><td colspan="5" class="dim">还没有记录。</td></tr>'}</table>
+      ${extra}<div class="sig">守祠人　${S.signed ? '<span class="ink kai">阿平</span>' : '<span class="blank">＿＿＿＿</span>'}</div><div id="regExtra"></div></div>`, 'paper');
+    if (d.registryMount) d.registryMount(C);
+  }
+  function notebook() {
+    const d = day(); let html = `<p class="obj">当前：${document.getElementById('objText').textContent}</p>`;
+    html += `<p class="small">随身：${Object.values(S.items).join('、') || '无'}</p>`;
+    html += `<h3>线索　${totalClues()} / ${TOTAL()}</h3><div class="clueDays">`;
+    for (const x of DAYS.slice(0, S.day)) {
+      if (!x.clues) continue;
+      const items = Object.keys(x.clues).map(id => S.clues[x.n + ':' + id]
+        ? `<li><b>${x.clues[id].t}</b><span>${x.clues[id].d}</span></li>` : `<li class="unk"><b>？？？</b><span>${x.n === S.day ? '还没有发现。' : '错过了。'}</span></li>`).join('');
+      html += `<details ${x.n === S.day ? 'open' : ''}><summary>${x.date}　${x.room}　${Object.keys(x.clues).filter(id => S.clues[x.n + ':' + id]).length}/5</summary><ul class="clues">${items}</ul></details>`;
+    }
+    html += `</div><p class="dim small">线索不影响通关。十天的线索全部找齐，除夕夜会多出一段彩蛋结局。每天清晨会自动存档。</p>
+      <div class="keys"><span>WASD 移动</span><span>鼠标 转头</span><span>E / 左键 互动</span><span>Shift 快走</span><span>J 笔记本</span><span>空格 暂停</span></div>`;
+    UI.openPanel(`<h2>笔记本</h2>${html}`, 'paper');
+  }
+
+  // ---------- 提示 ----------
+  function hint() {
+    const d = day(); const hs = d.hints && d.hints[S.step];
+    const who = (d.helper || '祖父') + '：';
+    if (S.step === 'measure') return UI.tip('先量灯。供桌上四盏，挨个看一眼。', who);
+    if (S.step === 'sleep') return UI.tip('回去睡吧。', who);
+    if (S.step === 'evening') return UI.tip('天黑了，回东厢睡吧。', who);
+    if (!hs) return UI.tip(d.idle || '……咳。', who);
+    const h = hs[Math.min(S.hint, hs.length - 1)]; S.hint++; UI.tip(h, who);
+  }
+
+  // ---------- 子时与睡觉 ----------
+  const SPOTS = {
+    screen: { pos: [1.55, -0.35], look: [-2.8, 1.35, -1.65] },
+    hall2: { pos: [1.85, -3.95], look: [-1.4, 1.3, -5.7] },
+    niche: { pos: [-0.4, -4.25], look: [-0.4, 0.7, -5.2] },
+    hall: { pos: [0, 1.6], look: [0, 1.2, -3.0] },
+  };
+  // 傍晚走进东厢：门在身后关上，天黑下来
+  const inEast = () => P.level === 0 && P.pos.x > 3.6 && P.pos.x < 7.0 && P.pos.z > -1.4 && P.pos.z < 2.6;
+  let wasInEast = true;
+  setInterval(() => {
+    if (G.Pause && G.Pause.paused) return;
+    const now = inEast();
+    if (S.step === 'evening' && !api.locked && !UI.panelOpen && now && !wasInEast) goToBed(true);
+    wasInEast = now;
+  }, 200);
+  // 天黑回东厢：门在身后关上，直接躺下、吹灯、子时的戏、第二天早上。
+  // 今天还有线索没找到，先问一句；选“再看看”就还能出去（再进来会再问）。
+  // 整段流程每一步都兜着：出了任何意外，都会把人放开，不会卡死在屋里。
+  let bedBusy = false;
+  async function goToBed(fromEntry) {
+    if (bedBusy || S.day >= 10) return;
+    const missing = 5 - todayClues();
+    // 线索没找齐时，走进来不打扰（第 5、8 天还要在东厢跟祖父说话）：只提示一句，想睡就点铺盖
+    if (fromEntry && missing > 0) { UI.tip(`今天还有 ${missing} 条线索没找到。想睡了，就点铺盖。`); return; }
+    bedBusy = true;
+    try {
+      if (missing > 0) {
+        const ok = await new Promise(res => confirmPanel('睡下？', `今天还有 ${missing} 条线索没找到。睡下以后，今天的事就再也看不到了。`, '睡吧', '再看看', () => res(true), () => res(false)));
+        if (!ok) return;
+      }
+      const d = day(); api.locked = true; UI.clearSay(); setStep('sleep');
+      W.set('east', 0); A.creak();                                    // 门在身后关上
+      const snd = G.SOUND[d.n] || {}; A.setMood({ music: 'qin', wind: (snd.wind || 0) * 0.5 });
+      try { W.setLight(G.LIGHT.night(d)); if (d.nightSetup) d.nightSetup(C); } catch (e) { console.error(e); }
+      // 走到铺盖边躺下：镜头慢慢放低、仰起来，看着房梁
+      const e0 = P.eye, p0 = P.pitch, y0 = P.yaw, x0 = P.pos.x, z0 = P.pos.z, t0 = performance.now(), D = 2200 / (G.SPEED || 1);
+      while (true) { const k = Math.min(1, (performance.now() - t0) / D), e = k * k * (3 - 2 * k);
+        P.pos.set(x0 + (5.3 - x0) * e, 0, z0 + (2.0 - z0) * e); P.eye = e0 + (0.32 - e0) * e; P.pitch = p0 + (1.05 - p0) * e; P.yaw = y0 + angTo(y0, 0.95) * e;
+        if (k >= 1) break; await new Promise(r => requestAnimationFrame(r)); }
+      await wait(900);
+      A.blow(); W.candleOut(true); await wait(1400);                 // 吹灭铺盖边的蜡烛，屋里暗下去
+      await UI.fade(1, 2600);
+      if (d.night && d.night.scene) { try { await midnight(); } catch (e) { console.error('子时的戏出错', e); api.hiding = false; } }
+      await UI.fade(1, 1600);
+      await startDay(S.day + 1);
+    } catch (e) {
+      console.error('睡觉流程出错', e); api.hiding = false; api.locked = false; UI.fade(0, 600);
+    } finally { bedBusy = false; }
+  }
+  // 子时：被外头的响动惊醒，摸出去看（影子戏自动播放，不用自己找地方躲）
+  async function midnight() {
+    const d = day(); const sp = SPOTS[d.night.spot];
+    UI.objective('子时。躲着，别出声');   // 以前还挂着“在自己的铺盖上睡下”
+    await UI.daycard(d.date.split(' ')[0], '子时');
+    narr('（外头有响动。你轻手轻脚地起来，摸了出去——）', 3000); await wait(2600);
+    api.hiding = true;
+    P.level = 0; P.floorY = 0; P.eye = d.eye; P.pos.set(sp.pos[0], 0, sp.pos[1]);
+    const dx = sp.look[0] - sp.pos[0], dz = sp.look[2] - sp.pos[1];
+    P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(sp.look[1] - P.eye, Math.hypot(dx, dz));
+    await UI.fade(0, 1200);
+    await d.night.scene(C);
+    await wait(800);
+    api.hiding = false;
+  }
+  const angTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+  const sleep = () => goToBed(false);
+
+  // ---------- 自动存档（每天清早自动保存进度，不存演示模式） ----------
+  const SAVE_KEY = 'shoudeng.save.v1';
+  const isDemo = () => document.body.classList.contains('demo') || location.hash.startsWith('#demo');
+  function saveProgress() {
+    if (isDemo() || !S.day || S.done) return;
+    try {
+      const d = day();
+      // 只保存今天之前的线索（重开当天不会重复或漏掉）与关键跨天标记
+      const prevClues = {};
+      for (const k of Object.keys(S.clues)) { if (parseInt(k, 10) < S.day) prevClues[k] = true; }
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        v: 1, day: S.day, date: d ? d.date : '', room: d ? d.room : '',
+        clues: prevClues, wrote: !!S.flags.wrote, ts: Date.now(),
+      }));
+    } catch (e) {}
+  }
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY); if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1 || !data.day || data.day < 1 || data.day > DAYS.length) return null;
+      return data;
+    } catch (e) { return null; }
+  }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  G.Save = { load: loadSave, clear: clearSave, save: saveProgress };
+
+  // ---------- 开始某一天 ----------
+  async function startDay(n) {
+    S.day = n; S.hint = 0; S.measuredToday = false; S.items = {}; renderInv();
+    // 清理当天局部标记（保留跨天的 wrote）
+    const wrote = !!S.flags.wrote; S.flags = wrote ? { wrote: true } : {};
+    // 清除今天残留的线索（重玩当天时保持干净）
+    for (const k of Object.keys(S.clues)) { if (parseInt(k, 10) >= n) delete S.clues[k]; }
+    saveProgress();
+    const d = day(); A.setMood(G.SOUND[n]);
+    W.setLight(G.LIGHT[d.light]); P.eye = d.eye; P.level = 0; P.floorY = 0;
+    W.set('snow', d.snow || false);
+    R.flameBlue = d.blue ? 1 : 0; R.flameLean = 0;
+    P.pos.set(5.0, 0, 1.4); P.yaw = Math.PI / 2 + 0.6; P.pitch = -0.05; // 从东厢的铺盖边醒来
+    if (n === 1) { P.pos.set(0, 0, 1.9); P.yaw = 0; }
+    if (d.setup) d.setup(C);
+    api.locked = false;
+    await UI.daycard(d.date, d.weather);
+    W.candleOut(false);
+    if (n > 1) {
+      // 起床：从暗慢慢亮起来，镜头从躺着慢慢坐起、站起
+      P.eye = 0.32; P.pitch = 1.0; P.yaw = 0.95; P.pos.set(5.3, 0, 2.0); api.locked = true;
+      UI.fade(0, 4200);
+      const t0 = performance.now(), D = 3800 / (G.SPEED || 1);
+      while (true) { const k = Math.min(1, (performance.now() - t0) / D), e = k * k * (3 - 2 * k); P.eye = 0.32 + (d.eye - 0.32) * e; P.pitch = 1.0 + (-0.08 - 1.0) * e; P.yaw = 0.95; if (k >= 1) break; await new Promise(r => requestAnimationFrame(r)); }
+      api.locked = false;
+    } else UI.fade(0, 1800);
+    setStep(d.first || 'measure');
+    if (d.start) d.start(C);
+  }
+
+  // ---------- 通用互动 ----------
+  const COMMON = {
+    lamp: { p: i => S.step === 'measure' ? `量灯 · ${LAMP_NAMES[i]}的命灯` : `看看 · ${LAMP_NAMES[i]}的命灯`,
+      use: i => { if (S.step === 'measure') return measurePanel(); const v = day().lamps[i]; narr(`（${LAMP_NAMES[i]}的灯，灯芯${fmt(v)}。）`); } },
+    registry: { p: () => '翻开 · 守祠名册', use: registryPanel },
+    grandpa: { p: () => S.day >= 10 ? null : `说话 · ${S.day >= 5 ? '病着的祖父' : '祖父'}`, use: hint },
+    dongxiang: { p: () => R.east.open || S.step === 'sleep' ? null : '说话 · 东厢里的祖父', use: hint },
+    bedding: { p: () => S.step === 'sleep' || S.step === 'evening' ? '睡下 · 你的铺盖' : '看看 · 你的铺盖',   // 傍晚人在东厢里，也能直接睡
+      use: () => (S.step === 'evening' || S.step === 'sleep') ? goToBed(false) : narr('（你的铺盖。叠得整整齐齐，好像从来没人睡过。）') },
+    plaque: { p: () => '看看 · “福寿绵延”匾', use: () => narr('（福寿绵延。金字是从右往左读的。）') },
+    hallMirror: { p: () => '照照 · 青铜古镜', use: () => narr(S.day >= 8
+      ? '（青铜古镜乌沉沉的，照不出你的模样。镜里只有四点摇晃的灯火，和一片模糊的空影。）'
+      : '（一面挂在供桌上方的老青铜八卦镜。镜面生了暗锈，只映得出四盏灯火——却照不出镜前的你。）') },
+    couplet: { p: () => '看看 · 对联', use: () => narr('（上联：灯火相传承祖德。下联：香烟不断佑儿孙。）') },
+    candle: { p: () => '看看 · 红烛', use: () => narr('（两支红烛，烛泪结成厚厚的红壳。）') },
+    incense: { p: () => '看看 · 香炉', use: () => narr('（三炷香。香灰笔直地立着，没有断。）') },
+    screen: { p: () => '看看 · 屏风', use: () => narr('（屏风上画着淡淡的远山。）') },
+    offerTable: { p: () => '看看 · 供台', use: () => narr('（后堂的供台，擦得很干净。）') },
+    window: { p: () => '看看 · 格子窗', use: () => narr('（窗纸早破了，只剩木格。）') },
+    gate: { p: () => '看看 · 正门', use: () => narr('（正门闩得死死的，门缝合得严严实实，一丝光也透不进来。）') },
+    rules: { p: () => '读 · 门口的规矩', use: () => notePanel('祠规', `<ol class="rules">${G.Tex.RULES.map((r, i) => `<li class="${S.flags.torn && i === 1 ? 'struck' : ''}">${r}</li>`).join('')}</ol>`) },
+    curtain: { p: () => R.curtainCol.off ? null : '看看 · 后堂的布帘', use: () => say('祖父（东厢里）', '别往后堂去！祖宗要清静。') },
+    xixiang: { p: () => R.west.open ? null : '看看 · 西厢门', use: () => narr('（门上挂着一把铜锁。）') },
+    well: { p: () => '看看 · 井', use: () => narr('（井口盖着一块厚石板。）') },
+    burner: { p: () => '看看 · 大香炉', use: () => narr('（铜香炉里插满了烧尽的香脚。）') },
+    yardGate: { p: () => '看看 · 大门', use: () => narr('（祠堂的大门从外面锁着。大雪天，没人来，也没人走。）') },
+    tablet: { p: () => '看看 · 牌位', use: () => narr('（一排沈家先人的牌位。）') },
+    overturned: { p: () => '看看 · 倒扣的牌位', use: () => narr('（有一块牌位是背面朝外放着的，积了一层香灰。）') },
+    bowl: { p: () => '看看 · 小碗', use: () => narr('（一只小孩用的碗。）') },
+    mirror: { p: () => '看看 · 铜镜', use: () => narr('（铜镜蒙着一块布。）') },
+    nicheBack: { p: () => '看看 · 牌位架背后', use: () => narr('（牌位架的背后多出一个方方正正的木匣，嵌在墙里，打不开。）') },
+    innerCurtain: { p: () => R.innerCol.off ? null : '看看 · 内间的布帘', use: () => narr('（布帘的帘钩挂得很高，够不着。）') },
+    niche: { p: () => '看看 · 牌位架下方', use: () => narr('（牌位架正中下方，有一块木板的颜色和别处不太一样。）') },
+    cabinet: { p: () => '看看 · 香烛柜', use: () => narr('（柜子里是一捆捆的香烛。）') },
+    oldLamp: { p: () => '看看 · 旧灯台', use: () => narr('（一只旧铜灯台，落满了灰。）') },
+    basket: { p: () => '看看 · 竹篮', use: () => narr('（一篮子剪灯芯用的剪刀，大大小小。）') },
+    pole: { p: () => '看看 · 长竹竿', use: () => narr('（一根挑帘子、够房梁用的长竹竿。）') },
+    rod: { p: () => '看看 · 铁钎', use: () => narr('（墙上挂着一根撬东西用的铁钎。）') },
+    broom: { p: () => '看看 · 扫帚', use: () => narr('（扫尘用的竹扫帚。）') },
+    trunk: { p: () => '看看 · 画像箱', use: () => narr('（一只旧木箱，挂着一把小锁。）') },
+    chest: { p: () => '看看 · 祖父的木箱', use: () => narr('（祖父的木箱，上着一把三位数的铜锁。）') },
+    yardLadder: { p: () => '看看 · 梯子', use: () => narr('（一架靠在墙上的木梯。）') },
+    ladder: { p: () => P.level ? '下去 · 后堂' : '爬上 · 阁楼', use: () => climb(!P.level) },
+    hatch: { p: () => props('ladder') ? '爬上 · 阁楼' : '看看 · 顶棚上的方口', use: () => props('ladder') ? climb(true) : narr('（顶棚上有个方口，通着阁楼。太高了，得有梯子。）') },
+    hatchDown: { p: () => '下去 · 后堂', use: () => climb(false) },
+    snowYard: { p: () => '看看 · 雪地', use: () => narr('（雪地上没有你的脚印。）') },
+    dinner: { p: () => '看看 · 饭桌', use: () => narr('（四副碗筷。）') },
+    kerchief: { p: () => '看看 · 手帕', use: () => narr('（一方手帕。）') },
+    gateCouplet: { p: () => '看看 · 春联', use: () => narr('（新贴的春联，墨还没干。）') },
+    redList: { p: () => '看看 · 红纸', use: () => narr('（一张红纸。）') },
+    ashJar: { p: () => '看看 · 陶罐', use: () => narr('（一只陶罐。）') },
+    coat: { p: () => '看看 · 旧棉袄', use: () => narr('（一件小孩的旧棉袄。）') },
+    atticWindow: { p: () => '看看 · 阁楼的小窗', use: () => narr('（小圆窗外，夕阳红得像血。）') },
+    underAltar: { p: () => '看看 · 供桌底下', use: () => narr('（供桌底下黑乎乎的。）') },
+    mirrorFace: null,
+  };
+  function props(id) { return W.props[id] && W.props[id].visible; }
+  // 一步步沿木梯爬上 / 爬下阁楼（带踩踏横档的节律与木声，不再突兀黑屏瞬移）
+  async function climb(up) {
+    api.locked = true;
+    const sp = G.SPEED || 1;
+    const x0 = P.pos.x, z0 = P.pos.z, y0 = P.floorY, e0 = P.eye, yaw0 = P.yaw, pitch0 = P.pitch;
+    const x1 = up ? -1.6 : -1.0, z1 = up ? -4.9 : -4.2;
+    const y1 = up ? R.atticY : 0, e1 = up ? Math.min(day().eye, 1.05) : day().eye;
+    const yaw1 = up ? 0 : Math.PI, pitch1 = up ? -0.1 : 0;
+    const dur = 1650 / sp, t0 = performance.now();
+    let lastRung = -1;
+    while (true) {
+      const k = Math.min(1, (performance.now() - t0) / dur);
+      const ease = k * k * (3 - 2 * k);
+      const rung = Math.floor(k * 5);
+      if (rung > lastRung && rung < 5) { lastRung = rung; A.knock && A.knock(); }
+      const bob = Math.sin(k * Math.PI * 5) * 0.045 * (1 - Math.abs(k - 0.5) * 1.4);
+      P.pos.set(x0 + (x1 - x0) * ease, 0, z0 + (z1 - z0) * ease);
+      P.floorY = y0 + (y1 - y0) * ease + bob;
+      P.eye = e0 + (e1 - e0) * ease;
+      P.yaw = yaw0 + angTo(yaw0, yaw1) * ease;
+      P.pitch = pitch0 + ((up ? 0.35 : -0.35) * Math.sin(k * Math.PI) + (pitch1 - pitch0) * ease);
+      if (k >= 1) break;
+      await new Promise(r => requestAnimationFrame(r));
+    }
+    P.level = up ? 1 : 0; P.floorY = y1; P.eye = e1; P.pos.set(x1, 0, z1); P.yaw = yaw1; P.pitch = pitch1;
+    api.locked = false;
+  }
+
+  const SPOT_IID = { screen: "screen", hall2: "offerTable", niche: "niche" };
+  let lastTalk = { iid: null, at: 0 };
+  function resolve(iid) {
+    const d = day(); if (!d) return null;
+    const m = /^lamp(\d)$/.exec(iid); const idx = m ? +m[1] : null; const key = m ? 'lamp' : iid;
+    const dh = d.h && d.h[key];
+    // 切换不同对象时立刻允许打断旧对话；短时间内连点同一个说话对象防误触重播
+    const talk = (p, fn) => ({
+      p,
+      use: /^说话/.test(p) ? () => {
+        const now = performance.now();
+        if (lastTalk.iid === iid && !UI.idle && now - lastTalk.at < 900) return;
+        lastTalk = { iid, at: now };
+        fn();
+      } : fn,
+    });
+    if (dh) { const p = dh.p(C, idx); if (p) return talk(p, () => dh.use(C, idx)); }
+    const ch = COMMON[key]; if (!ch) return null;
+    const p = ch.p(idx); if (!p) return null;
+    return talk(p, () => ch.use(idx));
+  }
+
+  // 传给每一天的工具箱
+  const C = {
+    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, notePanel, confirmPanel,
+    climb, tip: (t) => UI.tip(t, (day().helper || '祖父') + '：'), fmt, CN, refresh: refreshObjective, totalClues, TOTAL,
+    g: (t, dur, cb) => say(day().n >= 5 && day().n < 10 ? '祖父（病中）' : '祖父', t, dur, cb),
+    boy: (t, dur, cb) => say('沈安', t, dur, cb),
+    finish: (kind) => finish(kind),
+    get day() { return day(); },
+  };
+
+  // ---------- 结局 ----------
+  async function finish(egg) {
+    S.done = true; api.locked = true; A.setMood({ music: "qin" });
+    await wait(1500); await UI.fade(1, 2500);
+    const n = totalClues(), T = TOTAL();
+    UI.openPanel(`<div class="ending">
+      <div class="chap">${egg ? '彩蛋结局' : '结局'}</div>
+      <h1>${egg ? '我想留下来' : '寿灯'}</h1>
+      ${egg ? `<p>弟弟在名册上，一笔一画地补上了你的名字：沈平。</p><p>名册的最后一页，是十二年前一行歪歪扭扭的小字：</p><p class="kai big2">我想留下来。</p><p>现在，你可以走了。</p>`
+            : `<p>第五盏灯灭了。</p><p>年初一的早上，四盏灯都还亮着。祠堂里再也没有人半夜剪灯芯。</p><p>名册上“阿平”那一页，墨迹慢慢淡了下去。</p>`}
+      <p class="credit">配乐：《Zen Garden》 Silverman Sound（silvermansound.com），CC BY 4.0</p>
+      <p class="credit">配音：F5-TTS 声音克隆。祖父的音色参考 SeniorTalk 老年人对话语音数据集（北京智源人工智能研究院），CC BY-NC-SA 4.0；其他人参考 AISHELL-3 语音数据集（希尔贝壳），Apache 2.0</p>
+      <div class="center"><button class="act" id="again">从头再玩</button></div></div>`, "ending");
+    document.getElementById('again').onclick = () => { clearSave(); location.reload(); };
+    clearSave();
+    if (typeof G.onEnding === 'function') G.onEnding(egg);
+  }
+
+  Object.assign(api, {
+    resolve, notebook,
+    start(saveData) {
+      renderInv();
+      if (saveData && saveData.day >= 1 && saveData.day <= DAYS.length) {
+        S.clues = Object.assign({}, saveData.clues || {});
+        if (saveData.wrote) S.flags.wrote = true;
+        return startDay(saveData.day);
+      }
+      return startDay(+(location.hash.match(/day=(\d+)/) || [0, 1])[1]);
+    },
+    restartDay() {
+      if (!S.day || S.done || api.locked) return;
+      UI.clearSay(); UI.closePanel();
+      return startDay(S.day);
+    },
+    C, startDay,
+  });
+  return api;
+};

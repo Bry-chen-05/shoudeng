@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>模型预览</title><style>body{margin:0;background:#1a1410}canvas{display:block}</style></head><body>
+<script src="vendor/three/three.min.js"></script><script src="vendor/three/GLTFLoader.js"></script><script src="js/assets.js"></script>
+<script>
+const r=new THREE.WebGLRenderer({antialias:true}); r.setSize(innerWidth,innerHeight); r.outputEncoding=THREE.sRGBEncoding; r.toneMapping=THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color(0x2a2018);
+const cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,0.05,50); cam.position.set(0,2.2,6.2); cam.lookAt(0,1.2,0);
+s.add(new THREE.HemisphereLight(0xffe8d0,0x302018,0.9)); const d=new THREE.DirectionalLight(0xffd0a0,1.6); d.position.set(3,5,4); s.add(d);
+const L=new THREE.GLTFLoader(); const toBuf=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer;
+const place={column:[-2.4,0,0,0.7], door_frame:[-0.6,0,0,1], altar:[1.6,0,0,0.6], tablet:[3.0,0,0,2.2]};
+const colors={stone_base:0x8a857c, lacquer:0x7a1a12, wood_dark:0x4a2c18, altar_lacquer:0x3a120c};
+window.loaded=0;
+for(const [n,[x,y,z,sc]] of Object.entries(place)){ L.parse(toBuf(G.ASSETS[n]),'',g=>{ g.scene.traverse(o=>{ if(o.isMesh){ const nm=o.material.name; o.material=new THREE.MeshStandardMaterial({color:colors[nm]||0x888888, roughness:0.6, vertexColors:!!o.geometry.attributes.color}); } }); g.scene.position.set(x,y,z); g.scene.scale.setScalar(sc); s.add(g.scene); window.loaded++; }, e=>console.error(e)); }
+(function f(t){ s.children.forEach(c=>{ if(c.type==='Group') c.rotation.y=Math.sin(t*0.0004)*0.5; }); r.render(s,cam); requestAnimationFrame(f); })(0);
+</script></body></html>

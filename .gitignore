@@ -1,0 +1,30 @@
+# macOS & OS clutter
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+*.tmp.*
+*.log
+
+# Build artifacts & release packages (distribute via GitHub Releases)
+dist/
+发布/
+video/
+windows/dist/
+windows/node_modules/
+
+# Scratch audition / draft assets & local TTS caches
+audition.html
+配音试听/
+配乐试听/
+设计/
+assets/voice_edge/
+assets/voice_mac/
+assets/voice_旧_*/
+assets/voice_ref/
+assets/voice_ref_旧_*/
+tools/qwen3_candidates/
+tools/qwen3_test/
+__pycache__/
+*.pyc
+.venv/

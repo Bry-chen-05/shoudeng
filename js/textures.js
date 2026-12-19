@@ -1,0 +1,509 @@
+// 程序生成的贴图：石板、木纹、灰墙、朱漆、纸、布、瓦，以及带文字的匾、规矩木板、名签等。
+window.G = window.G || {};
+G.Tex = (function () {
+  const FONT_SONG = '"Songti SC","STSong","Noto Serif SC","SimSun",serif';
+  const FONT_KAI = '"Kaiti SC","STKaiti","KaiTi","Songti SC",serif';
+
+  function mkRand(seed) {
+    let s = seed % 2147483647; if (s <= 0) s += 2147483646;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  }
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+  // 可平铺的分形噪声
+  function fbm(w, h, seed, base, oct) {
+    const rand = mkRand(seed); const out = new Float32Array(w * h); let amp = 1, tot = 0;
+    for (let o = 0; o < oct; o++) {
+      const cell = Math.max(1, base >> o); const gw = Math.ceil(w / cell), gh = Math.ceil(h / cell);
+      const g = new Float32Array(gw * gh); for (let i = 0; i < g.length; i++) g[i] = rand();
+      for (let y = 0; y < h; y++) {
+        const fy = y / cell, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty);
+        const r0 = (y0 % gh) * gw, r1 = ((y0 + 1) % gh) * gw;
+        for (let x = 0; x < w; x++) {
+          const fx = x / cell, x0 = Math.floor(fx), tx = fx - x0, sx = tx * tx * (3 - 2 * tx);
+          const c0 = x0 % gw, c1 = (x0 + 1) % gw;
+          const a = g[r0 + c0] + (g[r0 + c1] - g[r0 + c0]) * sx;
+          const b = g[r1 + c0] + (g[r1 + c1] - g[r1 + c0]) * sx;
+          out[y * w + x] += (a + (b - a) * sy) * amp;
+        }
+      }
+      tot += amp; amp *= 0.5;
+    }
+    for (let i = 0; i < out.length; i++) out[i] /= tot;
+    return out;
+  }
+  function paint(w, h, fn) {
+    const c = canvas(w, h), ctx = c.getContext('2d'), id = ctx.createImageData(w, h), d = id.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; const col = fn(x, y, i);
+      d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = col[3] === undefined ? 255 : col[3];
+    }
+    ctx.putImageData(id, 0, 0); return c;
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lc = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+
+  // 青石板（一张贴图 2×2 块）
+  function stone(seed = 11, base = [112, 108, 100]) {
+    const w = 512; const n = fbm(w, w, seed, 64, 5), n2 = fbm(w, w, seed + 18, 8, 3);
+    const rand = mkRand(seed + 3); const tint = [0, 0, 0, 0].map(() => 0.82 + rand() * 0.32);
+    return paint(w, w, (x, y, i) => {
+      const tx = x >> 8, ty = y >> 8, lx = x & 255, ly = y & 255;
+      const edge = Math.min(lx, ly, 255 - lx, 255 - ly);
+      let v = (0.5 + 0.38 * n[i] + 0.12 * n2[i]) * tint[tx + ty * 2];
+      if (n[i] > 0.68) v *= 0.86; // 斑驳
+      if (edge < 3) v *= 0.3; else if (edge < 10) v *= 0.7 + 0.3 * (edge - 3) / 7;
+      return [base[0] * v * 1.25, base[1] * v * 1.25, base[2] * v * 1.25];
+    });
+  }
+  // 木纹（竖向纹理）
+  // ---------- 做旧：褪色、霉斑、熏黑、划痕、漆面断纹、卷边破口 ----------
+  function age(c, o = {}) {
+    const ctx = c.getContext('2d'), w = c.width, h = c.height, rand = mkRand(o.seed || 17);
+    if (o.fade) { // 褪色：一片一片发白、发灰
+      const n = fbm(128, 128, o.seed || 7, 32, 4);
+      const f = paint(128, 128, (x, y, i) => [228, 214, 186, Math.max(0, (n[i] - 0.45) * 2.2) * 255]);
+      ctx.save(); ctx.globalAlpha = o.fade; ctx.drawImage(f, 0, 0, w, h); ctx.restore();
+    }
+    if (o.soot) { // 香火熏黑（o.soot>0 从下往上，<0 从上往下）
+      const g = ctx.createLinearGradient(0, o.soot > 0 ? h : 0, 0, o.soot > 0 ? h * 0.35 : h * 0.65);
+      g.addColorStop(0, `rgba(20,12,6,${Math.abs(o.soot)})`); g.addColorStop(1, 'rgba(20,12,6,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    }
+    if (o.mold) { // 霉斑：发暗、带一点绿褐的斑点，边缘晕开
+      ctx.save(); ctx.filter = `blur(${Math.max(1, w / 120)}px)`;
+      for (let i = 0; i < o.mold; i++) {
+        const x = rand() * w, y = rand() * h, r = (0.004 + rand() * 0.02) * Math.max(w, h);
+        ctx.fillStyle = `rgba(${40 + rand() * 20},${38 + rand() * 18},${20},${0.15 + rand() * 0.25})`;
+        ctx.beginPath(); ctx.ellipse(x, y, r, r * (0.6 + rand() * 0.8), rand() * 3, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (o.crackle) { // 老漆面的断纹：细碎的暗色网纹
+      ctx.save(); ctx.strokeStyle = 'rgba(10,4,2,0.35)'; ctx.lineWidth = Math.max(0.6, w / 400);
+      for (let i = 0; i < o.crackle; i++) {
+        let x = rand() * w, y = rand() * h; ctx.beginPath(); ctx.moveTo(x, y);
+        for (let k = 0; k < 5; k++) { x += (rand() - 0.5) * w * 0.05; y += (rand() - 0.3) * h * 0.03; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (o.scratch) { // 划痕：细细的浅色长线
+      ctx.save(); ctx.lineWidth = Math.max(0.5, w / 500);
+      for (let i = 0; i < o.scratch; i++) {
+        const x = rand() * w, y = rand() * h, a = rand() * Math.PI, l = (0.03 + rand() * 0.12) * w;
+        ctx.strokeStyle = `rgba(230,200,160,${0.08 + rand() * 0.14})`;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (rand() - 0.5) * 6, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (o.patina) { // 包浆：中间被手摸得发亮，边角发暗
+      const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.1, w / 2, h / 2, Math.max(w, h) * 0.75);
+      g.addColorStop(0, `rgba(255,220,170,${o.patina * 0.35})`); g.addColorStop(1, `rgba(0,0,0,${o.patina})`);
+      ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.restore();
+    }
+    if (o.torn) { // 卷边、破口：把纸边咬掉一些（需要材质开透明）
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < o.torn; i++) {
+        const side = Math.floor(rand() * 4), t = rand();
+        const x = side === 0 ? 0 : side === 1 ? w : t * w, y = side === 2 ? 0 : side === 3 ? h : t * h;
+        const r = (0.02 + rand() * 0.06) * Math.min(w, h) * 2;
+        ctx.beginPath(); ctx.ellipse(x, y, r, r * (0.4 + rand()), rand() * 3, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.strokeStyle = 'rgba(40,20,10,0.5)'; ctx.lineWidth = 3; ctx.strokeRect(1, 1, w - 2, h - 2); ctx.restore();
+    }
+    if (o.speckle) { // 金漆剥落：一粒一粒露出底色
+      ctx.save(); ctx.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < o.speckle; i++) { ctx.fillStyle = `rgba(30,14,8,${0.3 + rand() * 0.5})`; ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 3, 1 + rand() * 2); }
+      ctx.restore();
+    }
+    return c;
+  }
+
+  function wood(seed, dark, light) {
+    const w = 256, h = 512; const n = fbm(w, h, seed, 128, 4), f = fbm(w, h, seed + 7, 4, 2);
+    const k = (Math.PI * 2 * 14) / w;
+    const c = paint(w, h, (x, y, i) => {
+      let t = 0.5 + 0.5 * Math.sin(x * k + n[i] * 9);
+      t = Math.pow(t, 2.2);
+      const v = clamp01(t * 0.55 + f[i] * 0.3 + n[i] * 0.25);
+      return lc(dark, light, v);
+    });
+    return age(c, { seed: seed + 3, scratch: 26, mold: 6, patina: 0.35 }); // 旧木头：划痕、零星霉点、包浆
+  }
+  // 灰白墙，带霉迹
+  function plaster() {
+    const w = 512; const n = fbm(w, w, 41, 128, 5), s = fbm(w, w, 77, 32, 3), sp = fbm(w, w, 5, 2, 1);
+    return paint(w, w, (x, y, i) => {
+      let v = 0.55 + 0.45 * n[i];
+      let c = lc([132, 120, 100], [176, 164, 142], v);
+      if (s[i] > 0.66) c = lc(c, [140, 128, 106], (s[i] - 0.66) * 1.2);
+      if (sp[i] > 0.95) c = lc(c, [110, 100, 86], 0.25);
+      return c;
+    });
+  }
+  // 朱漆，旧，磨损处露底
+  function lacquer(seed = 23, a = [62, 12, 9], b = [120, 26, 18]) {
+    const w = 256; const n = fbm(w, w, seed, 64, 5), wear = fbm(w, w, seed + 9, 32, 4);
+    const c = paint(w, w, (x, y, i) => {
+      let c = lc(a, b, n[i]);
+      if (wear[i] > 0.66) c = lc(c, [40, 24, 14], clamp01((wear[i] - 0.66) * 4));
+      return c;
+    });
+    return age(c, { seed: seed + 5, crackle: 70, scratch: 18, patina: 0.4 }); // 老漆：断纹、划痕、包浆
+  }
+  function paper(seed = 61) {
+    const w = 256; const n = fbm(w, w, seed, 64, 4), f = fbm(w, w, seed + 1, 2, 1);
+    return paint(w, w, (x, y, i) => lc([196, 182, 150], [232, 222, 196], n[i] * 0.7 + f[i] * 0.3));
+  }
+  function cloth() {
+    const w = 256, h = 256; const n = fbm(w, h, 91, 64, 4);
+    return paint(w, h, (x, y, i) => {
+      const weave = (x % 4 < 2 ? 0.92 : 1) * (y % 4 < 2 ? 0.96 : 1);
+      const c = lc([24, 30, 46], [52, 60, 84], n[i]);
+      return [c[0] * weave, c[1] * weave, c[2] * weave];
+    });
+  }
+  // 小青瓦（俯视的瓦垄）
+  function tiles() {
+    const w = 256, h = 256; const n = fbm(w, h, 13, 32, 4);
+    return paint(w, h, (x, y, i) => {
+      const cx = (x % 32) - 16; const ridge = Math.cos((cx / 16) * Math.PI * 0.5);
+      const row = (y % 32) / 32; const lap = row < 0.12 ? 0.55 : 1;
+      const v = (0.35 + 0.5 * ridge) * lap * (0.8 + 0.3 * n[i]);
+      return [60 * v + 10, 62 * v + 10, 66 * v + 12];
+    });
+  }
+
+  function textCanvas(w, h, draw) { const c = canvas(w, h); draw(c.getContext('2d'), w, h); return c; }
+  function vText(ctx, str, x, y, size, gap) { for (const ch of str) { ctx.fillText(ch, x, y); y += size * (gap || 1.12); } }
+
+  // 匾：福寿绵延（从右往左读）
+  function plaque() {
+    return textCanvas(1024, 360, (ctx, w, h) => {
+      ctx.drawImage(lacquer(31, [18, 10, 7], [40, 20, 12]), 0, 0, w, h);
+      const gold = ctx.createLinearGradient(0, 0, 0, h);
+      gold.addColorStop(0, '#e8c77a'); gold.addColorStop(0.5, '#b48a3c'); gold.addColorStop(1, '#7d5a22');
+      ctx.strokeStyle = gold; ctx.lineWidth = 14; ctx.strokeRect(14, 14, w - 28, h - 28);
+      ctx.lineWidth = 3; ctx.strokeRect(38, 38, w - 76, h - 76);
+      ctx.fillStyle = gold; ctx.font = `bold 200px ${FONT_SONG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const s = '延绵寿福';
+      for (let i = 0; i < 4; i++) ctx.fillText(s[i], 160 + i * 235, h / 2 + 8);
+      ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = 0.35;
+      ctx.drawImage(paint(256, 96, (x, y, i) => { const v = 180 + Math.random() * 75; return [v, v, v]; }), 0, 0, w, h);
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+      age(ctx.canvas, { seed: 41, speckle: 2600, soot: 0.55, crackle: 120, fade: 0.25, mold: 10 }); // 金漆剥落、底下被香火熏黑、断纹
+    });
+  }
+  const RULES = [
+    '灯灭之前，不许和家人说起命灯。',
+    '半夜若看见家人进祠堂，那不是你的家人，不要跟，不要叫。',
+    '每盏灯只认自己的主人。',
+    '灯前不许叫名字。',
+    '子时之后不许回头看灯。'
+  ];
+  // 规矩木板：竖排，从右往左
+  function ruleBoard() {
+    return textCanvas(768, 620, (ctx, w, h) => {
+      ctx.drawImage(wood(17, [52, 34, 20], [98, 66, 38]), 0, 0, w, h);
+      // 贴着的旧纸
+      ctx.save(); ctx.translate(40, 36); ctx.rotate(-0.006);
+      ctx.drawImage(paper(71), 0, 0, w - 80, h - 72);
+      ctx.fillStyle = 'rgba(120,80,30,0.18)'; ctx.fillRect(0, h - 140, w - 80, 70);
+      ctx.restore();
+      ctx.fillStyle = '#1a120c'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.font = `bold 46px ${FONT_KAI}`;
+      vText(ctx, '祠规', w - 90, 70, 46, 1.2);
+      ctx.font = `33px ${FONT_KAI}`;
+      let x = w - 170;
+      RULES.forEach((r, idx) => {
+        const cols = []; for (let k = 0; k < r.length; k += 12) cols.push(r.slice(k, k + 12));
+        cols.forEach((col, ci) => { vText(ctx, col, x, ci === 0 ? 70 : 107, 33, 1.13); x -= 50; });
+        x -= 22;
+      });
+      // 墨迹晕染
+      ctx.globalAlpha = 0.12; ctx.fillStyle = '#000';
+      for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.arc(60 + Math.random() * (w - 120), 60 + Math.random() * (h - 120), Math.random() * 3, 0, 7); ctx.fill(); }
+    });
+  }
+  // 灯前的红纸名签
+  function nameTag(name) {
+    return textCanvas(96, 256, (ctx, w, h) => {
+      ctx.drawImage(lacquer(5 + name.length, [130, 20, 16], [176, 38, 26]), 0, 0, w, h);
+      ctx.fillStyle = '#1b0d08'; ctx.font = `bold 56px ${FONT_KAI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      vText(ctx, name, w / 2, name.length > 2 ? 18 : 50, 56, 1.15);
+    });
+  }
+  function couplet(str) {
+    return textCanvas(120, 720, (ctx, w, h) => {
+      ctx.drawImage(lacquer(47, [110, 16, 12], [150, 30, 20]), 0, 0, w, h);
+      ctx.strokeStyle = '#a07a36'; ctx.lineWidth = 4; ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = '#d9b867'; ctx.font = `bold 78px ${FONT_SONG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      vText(ctx, str, w / 2, 28, 78, 1.18);
+      age(ctx.canvas, { seed: str.length * 7 + str.charCodeAt(0), fade: 0.55, mold: 14, speckle: 500, soot: -0.3, torn: 9 }); // 红纸褪色、霉点、上头熏黑、卷边破口
+    });
+  }
+  function bookCover() {
+    return textCanvas(128, 160, (ctx, w, h) => {
+      ctx.drawImage(cloth(), 0, 0, w, h);
+      ctx.fillStyle = '#e4d8bc'; ctx.fillRect(w - 44, 14, 28, 100);
+      ctx.fillStyle = '#1b130c'; ctx.font = `20px ${FONT_KAI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      vText(ctx, '守祠名册', w - 30, 18, 20, 1.15);
+    });
+  }
+
+  // 剪影（模糊，像投在纸上的影子）
+  function drawOldMan(ctx, cx, by, s, a) {
+    ctx.save(); ctx.filter = `blur(${13 * s}px)`; ctx.fillStyle = `rgba(28,14,6,${a})`; ctx.strokeStyle = ctx.fillStyle;
+    ctx.beginPath(); ctx.ellipse(cx - 30 * s, by - 210 * s, 24 * s, 28 * s, -0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - 44 * s, by - 186 * s);
+    ctx.quadraticCurveTo(cx + 34 * s, by - 205 * s, cx + 48 * s, by - 112 * s);
+    ctx.lineTo(cx + 56 * s, by - 10 * s); ctx.lineTo(cx - 52 * s, by - 10 * s);
+    ctx.quadraticCurveTo(cx - 66 * s, by - 96 * s, cx - 44 * s, by - 186 * s); ctx.fill();
+    ctx.lineWidth = 18 * s; ctx.beginPath(); ctx.moveTo(cx - 30 * s, by - 150 * s);
+    ctx.quadraticCurveTo(cx - 86 * s, by - 120 * s, cx - 100 * s, by - 132 * s); ctx.stroke();
+    ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.moveTo(cx - 100 * s, by - 134 * s); ctx.lineTo(cx - 58 * s, by - 196 * s); ctx.stroke();
+    ctx.restore();
+  }
+  function drawBoy(ctx, cx, by, s, a) {
+    ctx.save(); ctx.filter = `blur(${12 * s}px)`; ctx.fillStyle = `rgba(20,12,8,${a})`;
+    ctx.beginPath(); ctx.ellipse(cx, by - 205 * s, 30 * s, 33 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx - 6 * s, by - 238 * s, 14 * s, 9 * s, -0.3, 0, Math.PI * 2); ctx.fill(); // 小辫
+    ctx.beginPath(); ctx.moveTo(cx - 30 * s, by - 170 * s); ctx.quadraticCurveTo(cx, by - 182 * s, cx + 30 * s, by - 170 * s);
+    ctx.lineTo(cx + 44 * s, by - 60 * s); ctx.lineTo(cx - 44 * s, by - 60 * s); ctx.closePath(); ctx.fill();
+    ctx.fillRect(cx - 26 * s, by - 62 * s, 18 * s, 62 * s); ctx.fillRect(cx + 8 * s, by - 62 * s, 18 * s, 62 * s);
+    ctx.restore();
+  }
+  function silhouette(kind) {
+    return textCanvas(256, 512, (ctx, w, h) => {
+      if (kind === 'boy') drawBoy(ctx, w / 2, h - 20, 1.6, 1.0);
+    });
+  }
+
+  // 格扇（门/窗）。返回 {map, emissive}
+  function lattice(opt) {
+    const w = 256, h = 512; const board = opt.door ? 0.36 : 0;
+    const woodC = wood(opt.seed || 3, [40, 24, 13], [80, 52, 30]);
+    const paperC = paper(opt.seed || 3);
+    function grid(ctx, barStyle) {
+      ctx.fillStyle = barStyle;
+      const fr = 16, bar = 7; const top = 0, bottom = h * (1 - board);
+      if (opt.noGrid) { if (board) ctx.fillRect(0, bottom, w, h - bottom); return; } // 木格由 Blender 模型提供，贴图只留窗纸
+      ctx.fillRect(0, 0, w, fr); ctx.fillRect(0, 0, fr, h); ctx.fillRect(w - fr, 0, fr, h); ctx.fillRect(0, h - fr, w, fr);
+      if (board) { ctx.fillRect(0, bottom - fr / 2, w, h - bottom + fr / 2); }
+      for (let x = fr + 36; x < w - fr; x += 38) ctx.fillRect(x - bar / 2, top, bar, bottom);
+      for (let y = fr + 36; y < bottom - 10; y += 38) ctx.fillRect(0, y - bar / 2, w, bar);
+    }
+    const map = textCanvas(w, h, (ctx) => {
+      if (!opt.holes) ctx.drawImage(paperC, 0, 0, w, h); // holes：窗纸透光，只留木格（阳光能穿过去投出窗格影子）
+      if (opt.oldman) drawOldMan(ctx, w * 0.52, h * (1 - board) - 6, 0.95, 0.75);
+      const pat = ctx.createPattern(woodC, 'repeat'); grid(ctx, pat);
+      if (board) { ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 3; ctx.strokeRect(34, h * (1 - board) + 24, w - 68, h * board - 58); }
+    });
+    let emissive = null;
+    if (opt.glow) {
+      emissive = textCanvas(w, h, (ctx) => {
+        ctx.fillStyle = opt.glow; ctx.fillRect(0, 0, w, h);
+        const g = ctx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.35, h * 0.6);
+        g.addColorStop(0, 'rgba(255,255,255,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0.45)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        if (opt.oldman) drawOldMan(ctx, w * 0.52, h * (1 - board) - 6, 0.95, 0.92);
+        grid(ctx, '#000');
+      });
+    }
+    return { map, emissive };
+  }
+  // 屏风上的水墨山水
+  function inkScreen(seed) {
+    return textCanvas(256, 512, (ctx, w, h) => {
+      ctx.drawImage(paper(seed), 0, 0, w, h);
+      // 远近两层山：用噪声做出不规则的山脊，山脚化进雾里
+      for (let layer = 0; layer < 2; layer++) {
+        const ridge = fbm(256, 1, seed * 7 + layer * 13, 64, 5);
+        const base = h * (layer ? 0.62 : 0.4), amp = layer ? 110 : 170, peak = layer ? 0.35 : 0.6;
+        const g = ctx.createLinearGradient(0, base - amp, 0, base + 120);
+        const a = layer ? 0.36 : 0.26;
+        g.addColorStop(0, `rgba(28,28,30,${a})`); g.addColorStop(0.55, `rgba(40,40,42,${a * 0.6})`); g.addColorStop(1, 'rgba(60,60,60,0)');
+        ctx.save(); ctx.filter = `blur(${layer ? 1.5 : 3}px)`; ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(0, h);
+        for (let x = 0; x < w; x += 2) {
+          const r = ridge[x], tall = Math.pow(Math.max(0, Math.sin((x / w) * Math.PI * (layer ? 1.3 : 0.9) + seed)), 1.5);
+          ctx.lineTo(x, base - amp * (r * 0.7 + tall * peak));
+        }
+        ctx.lineTo(w, h); ctx.fill(); ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(150,30,20,0.7)'; ctx.fillRect(w - 40, 40, 18, 18);
+    });
+  }
+  function mountains() {
+    return textCanvas(1024, 256, (ctx, w, h) => {
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.fillStyle = ['rgba(120,128,136,0.55)', 'rgba(92,100,108,0.75)', 'rgba(70,76,82,0.95)'][layer];
+        ctx.beginPath(); ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 6) {
+          const y = h * (0.35 + layer * 0.17) - Math.sin(x * 0.006 + layer * 1.7) * 40 - Math.sin(x * 0.021 + layer) * 14;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h); ctx.fill();
+      }
+    });
+  }
+  // 火苗：底部偏蓝、芯子发白、外焰橙红，整体糊开，没有硬边
+  function flame() {
+    return textCanvas(64, 128, (ctx, w, h) => {
+      ctx.filter = 'blur(2.5px)';
+      ctx.save(); ctx.scale(1, 2);
+      const g = ctx.createRadialGradient(32, 42, 1, 32, 36, 27);
+      g.addColorStop(0, 'rgba(255,252,236,1)'); g.addColorStop(0.2, 'rgba(255,226,150,0.95)');
+      g.addColorStop(0.45, 'rgba(255,160,60,0.6)'); g.addColorStop(0.75, 'rgba(210,80,20,0.18)'); g.addColorStop(1, 'rgba(120,30,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64); ctx.restore();
+      const b = ctx.createRadialGradient(32, 112, 0, 32, 112, 12); b.addColorStop(0, 'rgba(120,150,255,0.45)'); b.addColorStop(1, 'rgba(120,150,255,0)');
+      ctx.fillStyle = b; ctx.fillRect(0, 90, 64, 38);
+    });
+  }
+  function glowDot() {
+    return textCanvas(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255,200,130,0.9)'); g.addColorStop(0.3, 'rgba(255,150,60,0.35)'); g.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+  }
+
+  // ---------- 人物剪影（家人不建模，只以影子出现） ----------
+  // kind: child | man | woman | old | oldsit | oldlie ；cut=true 时一只手抬起，拿着剪刀
+  function person(kind, cut) {
+    const lie = kind === 'oldlie';
+    return textCanvas(lie ? 512 : 256, lie ? 256 : 512, (ctx, w, h) => {
+      ctx.filter = 'blur(13px)'; ctx.fillStyle = 'rgba(0,0,0,1)'; ctx.strokeStyle = ctx.fillStyle; ctx.lineCap = 'round';
+      const E = (x, y, rx, ry, r = 0) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, r, 0, 7); ctx.fill(); };
+      const L = (pts, wd) => { ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); };
+      if (lie) { // 躺在床上的老人：被子隆起 + 头
+        E(110, 150, 34, 30); ctx.beginPath(); ctx.moveTo(140, 200); ctx.quadraticCurveTo(300, 110, 480, 170); ctx.lineTo(480, 230); ctx.lineTo(130, 230); ctx.fill(); return;
+      }
+      const cx = w / 2, by = h - 8;
+      if (kind === 'oldsit') { // 坐着、驼背、手里一杆烟袋
+        E(cx - 26, by - 250, 26, 30, -0.25);
+        ctx.beginPath(); ctx.moveTo(cx - 44, by - 222); ctx.quadraticCurveTo(cx + 40, by - 245, cx + 54, by - 140); ctx.lineTo(cx + 60, by - 60); ctx.lineTo(cx - 56, by - 60); ctx.quadraticCurveTo(cx - 70, by - 130, cx - 44, by - 222); ctx.fill();
+        L([cx - 30, by - 180, cx - 90, by - 150, cx - 104, by - 160], 18); L([cx - 104, by - 162, cx - 60, by - 236], 5);
+        ctx.fillRect(cx - 50, by - 64, 10, 64); ctx.fillRect(cx + 40, by - 64, 10, 64); return;
+      }
+      const S = { child: 0.62, man: 1, woman: 0.93, old: 0.9 }[kind];
+      const top = by - 470 * S, hr = 30 * (kind === 'child' ? 1.25 : 1) * Math.max(S, 0.8);
+      const hunch = kind === 'old' ? 22 : 0;
+      E(cx - hunch, top + hr, hr * 0.85, hr);
+      if (kind === 'woman') E(cx + 14 - hunch, top + hr * 0.4, hr * 0.55, hr * 0.45); // 发髻
+      if (kind === 'child') E(cx - 8, top - 4, 14, 9, -0.3);                         // 小辫
+      const sh = top + hr * 2.1, sw = (kind === 'child' ? 46 : 56) * Math.max(S, 0.75), hip = by - 230 * S;
+      ctx.beginPath(); ctx.moveTo(cx - sw - hunch * 0.5, sh); ctx.quadraticCurveTo(cx - hunch, sh - 14, cx + sw - hunch * 0.5, sh);
+      const skirt = kind === 'woman' ? 26 : 8;
+      ctx.lineTo(cx + sw * 0.8 + skirt, hip + (kind === 'woman' ? 150 * S : 0)); ctx.lineTo(cx - sw * 0.8 - skirt, hip + (kind === 'woman' ? 150 * S : 0)); ctx.closePath(); ctx.fill();
+      ctx.fillRect(cx - sw * 0.6, hip - 4, sw * 0.5, by - hip); ctx.fillRect(cx + sw * 0.1, hip - 4, sw * 0.5, by - hip);
+      if (cut) { // 抬起的手臂与剪刀
+        L([cx - sw + 6, sh + 10, cx - sw - 50 * S, sh - 40 * S, cx - sw - 70 * S, sh - 100 * S], 16 * Math.max(S, 0.7));
+        const hx = cx - sw - 74 * S, hy = sh - 108 * S;
+        L([hx, hy, hx - 30, hy - 26], 4); L([hx, hy, hx - 6, hy - 38], 4); E(hx + 4, hy + 6, 8, 6); E(hx + 12, hy - 2, 8, 6);
+        L([cx + sw - 6, sh + 10, cx + sw + 10, hip - 20], 16 * Math.max(S, 0.7));
+      } else {
+        L([cx - sw + 6, sh + 10, cx - sw - 6, hip - 10], 16 * Math.max(S, 0.7)); L([cx + sw - 6, sh + 10, cx + sw + 6, hip - 10], 16 * Math.max(S, 0.7));
+      }
+    });
+  }
+  // 牌位
+  // 牌位正面写字的那一块（金边框是 Blender 做的实体，这里只画漆面和字）：
+  // 黑里透红的旧漆、细细的龟裂、金字掉了金
+  function tablet(text, back, faint) {
+    let seed = 61 + text.length * 7 + (back ? 3 : 0);
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    return textCanvas(96, 320, (ctx, w, h) => {
+      ctx.drawImage(lacquer(61 + text.length, back ? [26, 21, 17] : [16, 9, 7], back ? [48, 40, 33] : [34, 14, 10]), 0, 0, w, h);
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 0.7;              // 龟裂
+      for (let i = 0; i < 26; i++) { let x = rnd() * w, y = rnd() * h; ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rnd() - 0.5) * 14; y += (rnd() - 0.5) * 14; ctx.lineTo(x, y); } ctx.stroke(); }
+      if (back) { ctx.fillStyle = 'rgba(140,132,116,0.5)'; ctx.fillRect(0, 0, w, h); return; }   // 背面朝外、积满香灰
+      const t = document.createElement('canvas'); t.width = w; t.height = h; const g = t.getContext('2d');
+      g.fillStyle = faint ? '#8a7442' : '#c9a85a'; g.font = `bold ${text.length > 6 ? 22 : 26}px ${FONT_KAI}`; g.textAlign = 'center'; g.textBaseline = 'top';
+      vText(g, text, w / 2, 18, text.length > 6 ? 22 : 26, 1.12);
+      g.globalCompositeOperation = 'destination-out';                          // 金掉了一块一块
+      for (let i = 0; i < (faint ? 90 : 45); i++) { g.beginPath(); g.arc(rnd() * w, rnd() * h, 0.6 + rnd() * 2.2, 0, 7); g.fill(); }
+      ctx.globalAlpha = faint ? 0.55 : 0.9; ctx.drawImage(t, 0, 0); ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(120,110,95,0.12)'; ctx.fillRect(0, 0, w, h * 0.12);  // 上沿落的灰
+    });
+  }
+  // 十二年前的全家像（男孩的脸被香火熏黑）
+  function portrait(clean) {
+    return textCanvas(512, 380, (ctx, w, h) => {
+      ctx.drawImage(paper(97), 0, 0, w, h);
+      ctx.fillStyle = 'rgba(120,80,30,0.25)'; ctx.fillRect(0, 0, w, h);
+      const fig = (x, y, s, face) => {
+        ctx.fillStyle = 'rgba(40,30,22,0.85)'; ctx.beginPath(); ctx.ellipse(x, y, 22 * s, 26 * s, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = face || '#d8c29a'; ctx.beginPath(); ctx.ellipse(x, y + 3 * s, 17 * s, 20 * s, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = 'rgba(60,40,28,0.9)'; ctx.beginPath(); ctx.moveTo(x - 38 * s, y + 140 * s); ctx.quadraticCurveTo(x, y + 20 * s, x + 38 * s, y + 140 * s); ctx.fill();
+      };
+      fig(110, 120, 1.15); fig(220, 110, 1.2); fig(330, 125, 1.1);
+      fig(345, 200, 0.75, clean ? '#d8c29a' : '#16100c'); // 母亲怀里的男孩
+      ctx.fillStyle = 'rgba(30,20,10,0.6)'; ctx.font = `20px ${FONT_KAI}`; ctx.fillText('沈氏合家', 420, 40);
+      if (!clean) { const g = ctx.createRadialGradient(345, 200, 4, 345, 200, 46); g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(280, 140, 130, 130); }
+    });
+  }
+  // 弟弟画的全家福：五个人，第五个没有脸
+  function kidDrawing() {
+    return textCanvas(512, 340, (ctx, w, h) => {
+      ctx.fillStyle = '#efe6d0'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#2b2b33'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      const xs = [70, 165, 260, 355, 450], hs = [1, 1, 0.95, 0.7, 0.75];
+      xs.forEach((x, i) => {
+        const s = hs[i], y = 120 + (1 - s) * 90;
+        ctx.beginPath(); ctx.arc(x, y, 26 * s, 0, 7); ctx.stroke();
+        if (i < 4) { ctx.beginPath(); ctx.arc(x - 9 * s, y - 4, 3, 0, 7); ctx.arc(x + 9 * s, y - 4, 3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x, y + 6, 10 * s, 0.2, 2.9); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(x, y + 26 * s); ctx.lineTo(x, y + 110 * s); ctx.moveTo(x - 30 * s, y + 60 * s); ctx.lineTo(x + 30 * s, y + 60 * s);
+        ctx.moveTo(x, y + 110 * s); ctx.lineTo(x - 22 * s, y + 160 * s); ctx.moveTo(x, y + 110 * s); ctx.lineTo(x + 22 * s, y + 160 * s); ctx.stroke();
+      });
+      ctx.fillStyle = '#9b2a1c'; ctx.font = `22px ${FONT_KAI}`; ['爷', '爹', '娘', '安', '？'].forEach((c, i) => ctx.fillText(c, xs[i] - 10, 320));
+    });
+  }
+  // 铜镜：照出的是七岁的孩子
+  function mirror(child) {
+    return textCanvas(256, 320, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 150); g.addColorStop(0, '#8d7a55'); g.addColorStop(1, '#3a2f1e');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      if (child) { ctx.globalAlpha = 0.75; ctx.drawImage(person('child'), w / 2 - 70, 60, 140, 280); ctx.globalAlpha = 1; }
+      ctx.fillStyle = 'rgba(255,240,200,0.08)'; ctx.fillRect(0, 0, w, h / 2);
+    });
+  }
+  // 红灯笼的绸面：一圈竖骨，上下金边，前后各一个“寿”字
+  function lantern() {
+    return textCanvas(512, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#5a0a06'); g.addColorStop(0.18, '#c42a14'); g.addColorStop(0.5, '#e8461c'); g.addColorStop(0.82, '#c42a14'); g.addColorStop(1, '#5a0a06');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(60,8,4,0.55)'; for (let x = 0; x < w; x += 32) ctx.fillRect(x, 0, 3, h);
+      ctx.fillStyle = '#d6a64a'; ctx.fillRect(0, 0, w, 10); ctx.fillRect(0, h - 10, w, 10);
+      ctx.fillStyle = 'rgba(40,10,4,0.85)'; ctx.font = `bold 120px ${FONT_SONG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('寿', w * 0.25, h / 2 + 6); ctx.fillText('寿', w * 0.75, h / 2 + 6);
+    });
+  }
+  // 中式红烛：烛身一条描金的盘龙纹和一个“寿”字
+  function candleBody() {
+    return textCanvas(128, 256, (ctx, w, h) => {
+      ctx.drawImage(lacquer(77, [120, 14, 10], [170, 30, 20]), 0, 0, w, h);
+      ctx.strokeStyle = '#d9ae55'; ctx.lineWidth = 3;
+      ctx.beginPath(); for (let y = 10; y < h - 10; y += 2) { const x = w / 2 + Math.sin(y * 0.06) * 34; y === 10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
+      ctx.lineWidth = 1.5; for (let y = 20; y < h - 20; y += 22) { const x = w / 2 + Math.sin(y * 0.06) * 34; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI); ctx.stroke(); }
+      ctx.fillStyle = '#e2b860'; ctx.font = `bold 44px ${FONT_SONG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('寿', w / 2, h * 0.32);
+    });
+  }
+  function smoke() {
+    return textCanvas(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(210,205,195,0.5)'); g.addColorStop(1, 'rgba(210,205,195,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+  }
+  function note() { return textCanvas(64, 48, (ctx, w, h) => { ctx.drawImage(paper(5), 0, 0, w, h); ctx.fillStyle = 'rgba(30,20,10,0.55)'; for (let i = 0; i < 4; i++) ctx.fillRect(10 + i * 12, 8, 3, 30); }); }
+  function snow() { const w = 256; const n = fbm(w, w, 7, 32, 4); return paint(w, w, (x, y, i) => { const v = 225 + n[i] * 30; return [v, v, v + 4, 255]; }); }
+
+  return { stone, wood, plaster, lacquer, paper, cloth, tiles, plaque, ruleBoard, nameTag, couplet, bookCover,
+    silhouette, lattice, inkScreen, mountains, flame, glowDot, person, tablet, portrait, kidDrawing, mirror, note, snow, lantern, candleBody, smoke,
+    RULES, FONT_KAI, FONT_SONG };
+})();

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寿灯 · 祠堂十日</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="objective"><span class="label">当前</span><span id="objText"></span><span class="jhint">J 笔记本</span><div id="objTip"></div></div>
+  <div id="toast"></div>
+  <div id="inv"></div>
+</div>
+<div id="subtitle"></div>
+
+<div id="panel" class="panel hidden">
+  <div class="panel-box">
+    <div id="panelBody"></div>
+    <div class="panel-foot"><button id="panelClose">合上　<span class="dim">Esc</span></button></div>
+  </div>
+</div>
+
+<div id="pause" class="hidden"><div class="menu">
+  <div class="t">暂　停</div>
+  <div class="page main">
+    <button data-a="resume">继续游戏</button>
+    <button data-a="restartDay">重玩当天</button>
+    <button data-a="settings">设　置</button>
+    <button data-a="keys">操作说明</button>
+    <button data-a="quit">退出游戏</button>
+  </div>
+  <div class="page settings hidden">
+    <div class="row" data-k="master"><span class="lab">总音量</span><input type="range" min="0" max="100"><span class="val"></span><button class="mute">关</button></div>
+    <div class="row" data-k="music"><span class="lab">背景音乐</span><input type="range" min="0" max="100"><span class="val"></span><button class="mute">关</button></div>
+    <div class="row" data-k="voice"><span class="lab">台词配音</span><input type="range" min="0" max="100"><span class="val"></span><button class="mute">关</button></div>
+    <div class="row" data-k="sfx"><span class="lab">音　效</span><input type="range" min="0" max="100"><span class="val"></span><button class="mute">关</button></div>
+    <p class="note">音效：脚步、开锁、风声、烛火这些声音。设置会自动保存。</p>
+    <button data-a="back">返　回</button>
+  </div>
+  <div class="page keys hidden">
+    <table class="keys">
+      <tr><td>W A S D</td><td>移动</td></tr><tr><td>鼠标</td><td>转头</td></tr>
+      <tr><td>E ／ 左键</td><td>互动</td></tr><tr><td>Shift</td><td>快走</td></tr>
+      <tr><td>J</td><td>笔记本（线索）</td></tr><tr><td>空格</td><td>暂停 ／ 继续</td></tr>
+      <tr><td>按住 Tab</td><td>跳过剧情（两秒）</td></tr><tr><td>F11</td><td>全屏（Windows 版）</td></tr>
+    </table>
+    <button data-a="back">返　回</button>
+  </div>
+  <div class="s">按空格继续</div>
+</div></div>
+<div id="skipRing"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="bg"/><circle cx="20" cy="20" r="16" class="fg"/></svg><span>按住 Tab 跳过</span></div>
+<div id="cine"><div class="bar top"></div><div class="bar bot"></div></div>
+<div id="cineBlack"></div>
+<div id="cineCap" class="cineCap"></div>
+<div id="cineTitle"></div>
+<div id="cineSkip">按住 Tab　跳过</div>
+<div id="fade"></div>
+<div id="daycard"></div>
+
+<div id="title">
+  <div class="inner">
+    <div class="sub">祠堂十日</div>
+    <h1 class="title-art"><span class="ch-shou">寿</span><span class="ch-deng">灯<i class="tflame"></i><i class="tdrip"></i></span></h1>
+    <div class="chapter">十天 · 十间密室</div>
+    <p class="desc">腊月廿一。你是沈家祠堂新来的守祠徒弟。<br>祖父说：一人一盏灯，人在灯在。</p>
+    <div class="title-btns">
+      <button id="continueBtn" class="hidden">继续守祠</button>
+      <button id="startBtn">进入祠堂</button>
+    </div>
+    <div class="keys"><span>WASD 移动</span><span>鼠标 转头</span><span>E / 左键 互动</span><span>J 笔记本</span><span>建议戴耳机</span></div>
+  </div>
+</div>
+<script src="js/cover.js"></script>
+
+<script src="js/pause.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/CopyShader.js"></script>
+<script src="vendor/three/LuminosityHighPassShader.js"></script>
+<script src="vendor/three/EffectComposer.js"></script>
+<script src="vendor/three/RenderPass.js"></script>
+<script src="vendor/three/ShaderPass.js"></script>
+<script src="vendor/three/MaskPass.js"></script>
+<script src="vendor/three/UnrealBloomPass.js"></script>
+<script src="vendor/three/GLTFLoader.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/shadows.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/voices.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/days.js"></script>
+<script src="js/story.js"></script>
+<script src="js/main.js"></script>
+<script src="js/recorder.js"></script>
+<script src="js/cinema.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/demo.js"></script>
+</body>
+</html>
