@@ -9,6 +9,7 @@ G.Cine = (function () {
   let skipped = false, active = false;
   const SKIP = new Error('skip');
   const chk = () => { if (skipped) throw SKIP; };
+  const all = arr => Promise.all(arr.map(p => Promise.resolve(p).catch(e => { if (e === SKIP) return SKIP; throw e; }))).then(rs => { if (rs.includes(SKIP) || skipped) throw SKIP; });
   async function wait(ms) { const t0 = now(); while (now() - t0 < ms / sp()) { chk(); await new Promise(r => setTimeout(r, 40)); } chk(); }
   // 跳过：按住 Tab 两秒（见 menu.js），由那边调用 G.Cine.skip()
 
@@ -164,13 +165,13 @@ G.Cine = (function () {
       // 雪夜的天井：母亲冲出大门
       const snow = move({ p0: [0.6, 1.5, 3.6], p1: [0.1, 1.45, 6.6], l0: [0, 1.4, 8.6], l1: [0, 1.6, 8.8], dur: 15000, fov0: 55, fov1: 50 });
       await black(false, 2000);
-      await Promise.all([snow, caps([['七岁的沈平发着高烧。', 2600], ['父亲在外地。母亲连夜走山路，去请郎中。', 3400], ['她没有赶回来。', 2600]])]);
+      await all([snow, caps([['七岁的沈平发着高烧。', 2600], ['父亲在外地。母亲连夜走山路，去请郎中。', 3400], ['她没有赶回来。', 2600]])]);
       // 命灯：祖父编出的秘法
       await black(true, 1000); W.set('snow', false); W.set('main', 1);
       A.setMood({ music: 'qin' });
       const lamps = move({ p0: [0.9, 1.6, -0.6], p1: [0.3, 1.35, -1.6], l0: [0, 1.2, -2.6], l1: [-0.3, 1.25, -2.6], dur: 14000, fov0: 50, fov1: 42 });
       await black(false, 1500);
-      await Promise.all([lamps, caps([['祖父接受不了。', 2400], ['他借北斗借寿的老话，编出了一个“秘法”：', 3200], ['剪下自己的灯芯，接到亲人的灯上，<br>就能把寿命分给他。', 4000]])]);
+      await all([lamps, caps([['祖父接受不了。', 2400], ['他借北斗借寿的老话，编出了一个“秘法”：', 3200], ['剪下自己的灯芯，接到亲人的灯上，<br>就能把寿命分给他。', 4000]])]);
       // 第五盏灯（镜头从供台上方掠过，避开供台桌面穿帮，清清楚楚对准暗格里的第五盏灯）
       await black(true, 900);
       W.set('fifthOut', false); W.set('nicheGlow', 1.4);
@@ -183,12 +184,12 @@ G.Cine = (function () {
         await cap('十二年，每天夜里剪下一寸。<br>四千三百八十寸，都给了平儿。', 4200);
         m.fade(0);
       })();
-      await Promise.all([fifth, story]);
+      await all([fifth, story]);
       // 门口的规矩
       await black(true, 900);
       const rules = move({ p0: [1.6, 1.45, 1.6], p1: [1.9, 1.6, 2.55], l0: [1.95, 1.6, 3.2], l1: [1.95, 1.62, 3.2], dur: 14000, fov0: 52, fov1: 40, shake: 0.4 });
       await black(false, 1200);
-      await Promise.all([rules, caps([['靠着这些灯芯，平儿的魂一直没有走。', 3200], ['他不记得自己已经死了，只是想留下来。', 3400], ['门口那几条规矩，是他写的。<br>让家人半夜在祠堂里互相躲开，永远不会说破。', 4600]])]);
+      await all([rules, caps([['靠着这些灯芯，平儿的魂一直没有走。', 3200], ['他不记得自己已经死了，只是想留下来。', 3400], ['门口那几条规矩，是他写的。<br>让家人半夜在祠堂里互相躲开，永远不会说破。', 4600]])]);
       // 父子互相剪灯
       await black(true, 900);
       const watch = move({ p0: [1.9, 1.3, -0.3], p1: [1.5, 1.25, -0.7], l0: [-3.1, 1.3, -0.9], l1: [-3.1, 1.2, -1.2], dur: 16000, fov0: 52, fov1: 46, shake: 0.5 });
@@ -201,12 +202,12 @@ G.Cine = (function () {
         await cap('可是接到别人灯上的灯芯，只有一半能接上。<br>另一半，都被第五盏灯吸走了。', 4600);
         a.fade(0); b.fade(0);
       })();
-      await Promise.all([watch, pair]);
+      await all([watch, pair]);
       // 镜子里的孩子
       await black(true, 900); A.setMood({ music: 'qin' });
       const mirror = move({ p0: [0.2, 1.1, -6.5], p1: [-0.9, 1.15, -6.75], l0: [-1.6, 1.3, -7.05], l1: [-1.6, 1.3, -7.05], dur: 13000, fov0: 48, fov1: 30, shake: 0.3 });
       await black(false, 1500);
-      await Promise.all([mirror, caps([['每个人都出于爱。', 2400], ['合在一起，却是一场吞噬。', 3000], ['而那个吃寿的人——', 2400], ['阿平，就是沈平。', 3600, 'big']])]);
+      await all([mirror, caps([['每个人都出于爱。', 2400], ['合在一起，却是一场吞噬。', 3000], ['而那个吃寿的人——', 2400], ['阿平，就是沈平。', 3600, 'big']])]);
       A.bell(0.8);
       // 熄灯，天亮
       await black(true, 1500);
@@ -214,13 +215,13 @@ G.Cine = (function () {
       A.setMood({ music: 'qin', birds: true });
       const dawn = move({ p0: [0, 1.4, 4.6], p1: [0, 2.6, 7.6], l0: [0, 1.3, -2.0], l1: [0, 1.8, -2.5], dur: 16000, fov0: 46, fov1: 52, ease: easeOut });
       await black(false, 2500);
-      await Promise.all([dawn, caps([['这一次，他们看见了他。<br>也终于放了手。', 3800], ['放手才是爱。<br>被记住，才是超度。', 4600, 'big']])]);
+      await all([dawn, caps([['这一次，他们看见了他。<br>也终于放了手。', 3800], ['放手才是爱。<br>被记住，才是超度。', 4600, 'big']])]);
       // 尾声
       if (egg) {
         await black(true, 1200);
         const book = move({ p0: [2.2, 1.45, 1.55], p1: [2.45, 1.2, 1.9], l0: [2.9, 0.8, 2.05], l1: [2.9, 0.8, 2.05], dur: 12000, fov0: 44, fov1: 34, shake: 0.3 });
         await black(false, 1500);
-        await Promise.all([book, caps([['年初一的早上，弟弟在名册上，<br>一笔一画补上了哥哥的名字：沈平。', 4200], ['名册的最后一页，<br>是十二年前一行歪歪扭扭的小字：', 3800], ['我想留下来。', 3600, 'big kai']])]);
+        await all([book, caps([['年初一的早上，弟弟在名册上，<br>一笔一画补上了哥哥的名字：沈平。', 4200], ['名册的最后一页，<br>是十二年前一行歪歪扭扭的小字：', 3800], ['我想留下来。', 3600, 'big kai']])]);
       } else {
         await cap('年初一的早上，四盏灯都还亮着。<br>祠堂里，再也没有人半夜剪灯芯。', 4200);
       }

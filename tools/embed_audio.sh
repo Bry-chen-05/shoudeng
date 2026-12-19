@@ -1,15 +1,45 @@
 #!/bin/bash
 # 把配音和配乐转成 js（base64），这样双击 html 也能播放（file:// 不能读取外部文件）
+# 同句多角色（如 351/352 外祖父 vs 母亲）额外写入 "role|key"，由 audio.js 优先按角色匹配，彻底避免串音。
 cd "$(dirname "$0")/.."
-{
-  echo "// 由 tools/embed_audio.sh 生成，不要手改。"
-  echo "window.G = window.G || {}; G.VOICES = {"
-  while IFS=$'\t' read -r i role text; do
-    [ -f "assets/voice/$i.m4a" ] || continue
-    key=$(printf '%s' "$text" | perl -CS -pe 's/<br>/，/g; s/<[^>]+>//g; s/\s+//g; s/\\/\\\\/g; s/"/\\"/g')
-    printf '  "%s": ["%s", "' "$key" "$role"; base64 -i "assets/voice/$i.m4a" | tr -d '\n'; echo '"],'
-  done < assets/voice/lines.tsv
-  echo "};"
-  printf 'G.MUSIC = { day: "'; base64 -i assets/audio/music_day.m4a | tr -d '\n'; echo '" };'
-} > js/voices.js
+python3 - <<'PY'
+import base64, pathlib, re
+
+root = pathlib.Path(".")
+lines = (root / "assets/voice/lines.tsv").read_text(encoding="utf-8").splitlines()
+seen_keys = {}
+out = [
+    "// 由 tools/embed_audio.sh 生成，不要手改。",
+    "window.G = window.G || {}; G.VOICES = {",
+]
+
+def norm(t):
+    t = re.sub(r"<br>", "，", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    return re.sub(r"\s+", "", t)
+
+def esc(s):
+    return s.replace("\\", "\\\\").replace('"', '\\"')
+
+for raw in lines:
+    if not raw.strip():
+        continue
+    i_s, role, text = raw.split("\t", 2)
+    m4a = root / "assets/voice" / f"{i_s}.m4a"
+    if not m4a.exists():
+        continue
+    key = norm(text)
+    b64 = base64.b64encode(m4a.read_bytes()).decode("ascii")
+    if key in seen_keys and seen_keys[key] != role:
+        emit_key = f"{role}|{key}"
+    else:
+        seen_keys[key] = role
+        emit_key = key
+    out.append(f'  "{esc(emit_key)}": ["{role}", "{b64}"],')
+
+out.append("};")
+music_b64 = base64.b64encode((root / "assets/audio/music_day.m4a").read_bytes()).decode("ascii")
+out.append(f'G.MUSIC = {{ day: "{music_b64}" }};')
+(root / "js/voices.js").write_text("\n".join(out) + "\n", encoding="utf-8")
+PY
 ls -la js/voices.js

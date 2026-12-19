@@ -119,9 +119,10 @@ window.G = window.G || {};
 
   // ---------- 输入 ----------
   const isWin = /Win/i.test(navigator.platform || navigator.userAgent || '');
-  let started = false, locked = false, dragLook = false, dragging = false, dragMoved = 0, noClickUntil = 0;
+  let started = false, locked = false, wasLocked = false, dragLook = false, dragging = false, dragMoved = 0, noClickUntil = 0, suppressPauseUntil = 0;
   let tryingRawLock = false;
   function coolClick(ms = 280) { noClickUntil = (G.Pause ? G.Pause.realNow() : Date.now()) + ms; }
+  function suppressPause(ms = 450) { suppressPauseUntil = (G.Pause ? G.Pause.realNow() : Date.now()) + ms; }
   function lock() {
     if (!canvas.requestPointerLock || document.pointerLockElement === canvas) return;
     const plain = () => {
@@ -145,12 +146,15 @@ window.G = window.G || {};
   }
   function showPause(v) { if (v && G.Menu && !story.S.done) G.Menu.open(); }   // 鼠标被放出来（按了 Esc）就打开暂停菜单；关菜单由菜单自己管
   document.addEventListener('pointerlockchange', () => {
+    const prev = wasLocked;
     locked = document.pointerLockElement === canvas;
+    wasLocked = locked;
     document.body.classList.toggle('locked', locked);
+    const nowReal = G.Pause ? G.Pause.realNow() : Date.now();
     if (locked) {
       dragLook = false; dragging = false; tryingRawLock = false;
       player.clearLook(); coolClick(200); showPause(false);
-    } else if (started && !UI.panelOpen && !dragLook && !G.cineActive && !story.S.done && !(G.Menu && G.Menu.isOpen)) {
+    } else if (prev && nowReal >= suppressPauseUntil && started && !UI.panelOpen && !dragLook && !G.cineActive && !story.S.done && !(G.Menu && G.Menu.isOpen)) {
       showPause(true);
     }
   });
@@ -158,18 +162,24 @@ window.G = window.G || {};
     if (tryingRawLock) { tryingRawLock = false; return; }
     showPause(false);
   });
+  let lastX = 0, lastY = 0;
   document.addEventListener('mousemove', e => {
-    if (locked) player.look(e.movementX, e.movementY);
-    else if (dragLook && dragging && !UI.panelOpen) { player.look(e.movementX, e.movementY); dragMoved += Math.abs(e.movementX) + Math.abs(e.movementY); }
+    if (locked) { player.look(e.movementX, e.movementY); return; }
+    if (dragging && started && !UI.panelOpen && !G.cineActive && !story.S.done && !(G.Menu && G.Menu.isOpen)) {
+      const dx = (e.movementX || e.movementY) ? e.movementX : (e.clientX - lastX);
+      const dy = (e.movementX || e.movementY) ? e.movementY : (e.clientY - lastY);
+      lastX = e.clientX; lastY = e.clientY;
+      player.look(dx, dy); dragMoved += Math.abs(dx) + Math.abs(dy);
+    }
   });
   canvas.addEventListener('mousedown', e => {
     if (!started || UI.panelOpen || story.S.done || (G.Menu && G.Menu.isOpen)) return;
     const nowReal = G.Pause ? G.Pause.realNow() : Date.now();
     if (locked) { if (!G.cineActive && e.button === 0 && nowReal >= noClickUntil) interact(); return; }
-    // 未锁定时，只要鼠标移入画面点击，就立即隐藏并锁定鼠标到屏幕中心
+    // 未锁定时，立即尝试隐藏并锁定鼠标；同时允许按住拖拽转头，兼容禁用 Pointer Lock 的嵌入式浏览器
     coolClick(260);
     lock();
-    if (!canvas.requestPointerLock) { dragLook = true; dragging = true; dragMoved = 0; }
+    dragging = true; dragMoved = 0; lastX = e.clientX; lastY = e.clientY;
   });
   canvas.addEventListener('click', () => {
     if (!started || locked || UI.panelOpen || story.S.done || (G.Menu && G.Menu.isOpen)) return;
@@ -187,13 +197,13 @@ window.G = window.G || {};
   addEventListener('keydown', e => {
     if (!started || G.cineActive) return;
     if (story.S.done) return;   // 结局页锁定，不能用 Esc/E/J 关掉导致黑屏卡死
-    if (e.code === 'Escape' && UI.panelOpen) { UI.closePanel(); coolClick(250); relock(); return; }
-    if (UI.panelOpen) { if (e.code === 'KeyJ' || e.code === 'KeyE') { UI.closePanel(); coolClick(250); relock(); } return; }
+    if (e.code === 'Escape' && UI.panelOpen) { e.preventDefault(); e.stopImmediatePropagation(); suppressPause(500); UI.closePanel(); coolClick(250); relock(); return; }
+    if (UI.panelOpen) { if (e.code === 'KeyJ' || e.code === 'KeyE') { suppressPause(500); UI.closePanel(); coolClick(250); relock(); } return; }
     if (e.code === 'KeyE' && !e.repeat) interact();   // 按住 E 不连发
     if (e.code === 'KeyJ') story.notebook();
-  });
-  $('panelClose').addEventListener('click', () => { if (story.S.done) return; UI.closePanel(); coolClick(250); relock(); });
-  function relock() { coolClick(250); if (!dragLook && started && !UI.panelOpen && !G.cineActive && !story.S.done) lock(); }
+  }, true);
+  $('panelClose').addEventListener('click', () => { if (story.S.done) return; suppressPause(500); UI.closePanel(); coolClick(250); relock(); });
+  function relock() { coolClick(250); suppressPause(450); if (!dragLook && started && !UI.panelOpen && !G.cineActive && !story.S.done) lock(); }
 
   // ---------- 互动检测 ----------
   const ray = new T.Raycaster(); ray.far = 3.0; const center = new T.Vector2(0, 0);

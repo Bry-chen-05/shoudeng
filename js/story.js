@@ -106,7 +106,7 @@ G.Story = function (world, player, camera) {
     }).join('');
     A.tick();
     UI.openPanel(`<h2>量灯 · ${d.date}</h2><table class="reg"><tr><th>名</th><th>分</th><th>灯芯（满十寸${prev ? ' · 竖线为昨日' : ''}）</th></tr>${rows}</table>
-      ${d.measureNote ? `<p class="note">${d.measureNote}</p>` : ''}<p class="dim small">数字已记进守祠名册。</p>`, 'paper', () => { G.Main.relock(); afterMeasure(); });
+      ${d.measureNote ? `<p class="note">${d.measureNote}</p>` : ''}<p class="dim small">数字已记进守祠名册（按 J 随时可查）。</p>`, 'paper', () => { afterMeasure(); });
     S.recorded = S.day; S.measuredToday = true;
   }
   function afterMeasure() { if (S.step === 'measure') { const d = day(); if (d.afterMeasure) d.afterMeasure(C); } }
@@ -124,6 +124,11 @@ G.Story = function (world, player, camera) {
   function notebook() {
     const d = day(); let html = `<p class="obj">当前：${document.getElementById('objText').textContent}</p>`;
     html += `<p class="small">随身：${Object.values(S.items).join('、') || '无'}</p>`;
+    if (S.recorded >= 1 && !(S.recorded === 1 && !S.signed)) {
+      const regRows = DAYS.slice(0, S.recorded).map(x => `<tr><td class="rel">${x.date.split(' ')[0]}</td>${x.lamps.map(v => `<td><span class="ink sm">${fmt(v)}</span></td>`).join('')}</tr>`).join('');
+      const burnHint = S.recorded >= 3 ? '<p class="dim small" style="margin:6px 0 0">注：祖父的灯无人动，人过一夜自然烧短一分。</p>' : '';
+      html += `<details class="regNote" ${S.day === 2 || S.day === 5 ? 'open' : ''}><summary>守祠名册 · 灯芯记录（已记 ${S.recorded} 天）</summary><table class="reg reg5"><tr><th>日子</th><th>沈老</th><th>沈德</th><th>柳氏</th><th>沈安</th></tr>${regRows}</table>${burnHint}</details>`;
+    }
     html += `<h3>线索　${totalClues()} / ${TOTAL()}</h3><div class="clueDays">`;
     for (const x of DAYS.slice(0, S.day)) {
       if (!x.clues) continue;
@@ -170,11 +175,18 @@ G.Story = function (world, player, camera) {
   async function goToBed(fromEntry) {
     if (bedBusy || S.day >= 10) return;
     const missing = 5 - todayClues();
-    // 线索没找齐时，走进来不打扰（第 5、8 天还要在东厢跟祖父说话）：只提示一句，想睡就点铺盖
-    if (fromEntry && missing > 0) { UI.tip(`今天还有 ${missing} 条线索没找到。想睡了，就点铺盖。`); return; }
+    const needWriteRule = S.day === 9 && totalClues() >= TOTAL() && !S.flags.wrote;
+    // 线索没找齐或第 9 天门口木板还没写彩蛋规矩时，走进东厢不强制入睡
+    if (fromEntry && (missing > 0 || needWriteRule)) {
+      UI.tip(needWriteRule ? '门口的木板好像还可以写字。想直接睡，就点铺盖。' : `今天还有 ${missing} 条线索没找到。想睡了，就点铺盖。`);
+      return;
+    }
     bedBusy = true;
     try {
-      if (missing > 0) {
+      if (needWriteRule) {
+        const ok = await new Promise(res => confirmPanel('直接睡下？', '十天的线索已经全部找齐，门口的木板还可以写下最后一条规矩（触发彩蛋结局）。确定直接睡吗？', '直接睡吧', '先去门口看看', () => res(true), () => res(false)));
+        if (!ok) return;
+      } else if (missing > 0) {
         const ok = await new Promise(res => confirmPanel('睡下？', `今天还有 ${missing} 条线索没找到。睡下以后，今天的事就再也看不到了。`, '睡吧', '再看看', () => res(true), () => res(false)));
         if (!ok) return;
       }
@@ -257,6 +269,9 @@ G.Story = function (world, player, camera) {
     P.pos.set(5.0, 0, 1.4); P.yaw = Math.PI / 2 + 0.6; P.pitch = -0.05; // 从东厢的铺盖边醒来
     if (n === 1) { P.pos.set(0, 0, 1.9); P.yaw = 0; }
     if (d.setup) d.setup(C);
+    UI.tip(null);
+    S.step = d.first || 'measure';
+    refreshObjective();
     api.locked = false;
     await UI.daycard(d.date, d.weather);
     W.candleOut(false);
@@ -291,7 +306,7 @@ G.Story = function (world, player, camera) {
     screen: { p: () => '看看 · 屏风', use: () => narr('（屏风上画着淡淡的远山。）') },
     offerTable: { p: () => '看看 · 供台', use: () => narr('（后堂的供台，擦得很干净。）') },
     window: { p: () => '看看 · 格子窗', use: () => narr('（窗纸早破了，只剩木格。）') },
-    gate: { p: () => '看看 · 正门', use: () => narr('（正门闩得死死的，门缝合得严严实实，一丝光也透不进来。）') },
+    gate: { p: () => (R.main && R.main.open) ? null : '看看 · 正门', use: () => narr('（正门闩得死死的，门缝合得严严实实，一丝光也透不进来。）') },
     rules: { p: () => '读 · 门口的规矩', use: () => notePanel('祠规', `<ol class="rules">${G.Tex.RULES.map((r, i) => `<li class="${S.flags.torn && i === 1 ? 'struck' : ''}">${r}</li>`).join('')}</ol>`) },
     curtain: { p: () => R.curtainCol.off ? null : '看看 · 后堂的布帘', use: () => say('祖父（东厢里）', '别往后堂去！祖宗要清静。') },
     xixiang: { p: () => R.west.open ? null : '看看 · 西厢门', use: () => narr('（门上挂着一把铜锁。）') },
@@ -312,7 +327,7 @@ G.Story = function (world, player, camera) {
     rod: { p: () => '看看 · 铁钎', use: () => narr('（墙上挂着一根撬东西用的铁钎。）') },
     broom: { p: () => '看看 · 扫帚', use: () => narr('（扫尘用的竹扫帚。）') },
     trunk: { p: () => '看看 · 画像箱', use: () => narr('（一只旧木箱，挂着一把小锁。）') },
-    chest: { p: () => '看看 · 祖父的木箱', use: () => narr('（祖父的木箱，上着一把三位数的铜锁。）') },
+    chest: { p: () => '看看 · 祖父的木箱', use: () => narr('（祖父的木箱，上着一把两轮的铜锁。）') },
     yardLadder: { p: () => '看看 · 梯子', use: () => narr('（一架靠在墙上的木梯。）') },
     ladder: { p: () => P.level ? '下去 · 后堂' : '爬上 · 阁楼', use: () => climb(!P.level) },
     hatch: { p: () => props('ladder') ? '爬上 · 阁楼' : '看看 · 顶棚上的方口', use: () => props('ladder') ? climb(true) : narr('（顶棚上有个方口，通着阁楼。太高了，得有梯子。）') },

@@ -9,7 +9,7 @@ G.LIGHT = {
   fog: { sky: 0xc8c7a0, hemi: 0.5, hemiSky: 0xc8c8a0, sun: 1.0, sunColor: 0xe8e0b0, fog: 0.09, fogColor: 0xb9b98f },
   snow: { sky: 0xaeb8c4, hemi: 0.42, hemiSky: 0xa9b8cc, sun: 0.7, sunColor: 0xc8d8f0, fill: 0.5, yard: 0.6, yardColor: 0xc8d8f0 },
   blizzard: { sky: 0x8f99a5, hemi: 0.32, hemiSky: 0x9aa8bb, sun: 0.3, sunColor: 0xc8d8f0, fill: 0.45, yard: 0.4, yardColor: 0xb0c0d8 },
-  dark: { sky: 0x22262e, hemi: 0.12, hemiSky: 0x506080, sun: 0, fill: 0.25, lamps: 3.0, yard: 0.15, yardColor: 0x8090b0, side: 0.35, hall2: 0.6 },
+  dark: { sky: 0x22262e, hemi: 0.14, hemiSky: 0x506080, sun: 0, fill: 0.28, lamps: 3.0, yard: 0.18, yardColor: 0x8090b0, side: 0.72, hall2: 0.65 },
   golden: { sky: 0xf6e6c4, hemi: 0.45, sun: 5.0, sunColor: 0xffe0a8, yard: 0.4, yardColor: 0xfff0d0 },
   sunset: { sky: 0xd8714a, hemi: 0.35, hemiSky: 0xe08860, sun: 4.0, sunColor: 0xff7a40, attic: 1.4, atticRed: 30, yard: 0.3, yardColor: 0xff9060 },
   eve: { sky: 0x120c0a, hemi: 0.1, hemiSky: 0x403020, sun: 0, fill: 0.45, lamps: 3.2, candles: 1.6, side: 0.2, hall2: 0.5, bounce: 0 },
@@ -289,6 +289,8 @@ G.LIGHT = {
             c.R.boyWindow.on = 0.5; c.boy('哥哥，你家在哪？');
             setTimeout(() => c.confirmPanel('弟弟问你家在哪', '你想了想——', '就在这儿', '山那边', () => {
               c.boy('……就在这儿？'); c.boy('娘说，我原来有个哥哥。', null, () => { c.R.boyWindow.on = 0; c.A.patter(); c.clue('brother'); });
+            }, () => {
+              c.boy('山那边？……'); c.boy('娘说，我原来有个哥哥。', null, () => { c.R.boyWindow.on = 0; c.A.patter(); c.clue('brother'); });
             }), 1800);
           }
         },
@@ -331,6 +333,7 @@ G.LIGHT = {
             c.S.flags.swept = true; c.take('broom'); c.W.show('broom', true); c.W.show('underStash', true); c.give('smallKey', '小钥匙'); c.step('trunk');
             c.narr('（扫帚碰到一个小布包：一把小剪刀，一把小钥匙，还有一张叠起来的画。是弟弟藏的。）', 4500);
             if (!c.S.clues[c.S.day + ':print']) c.narr('（供桌底下黑乎乎的。灰里有一个小小的手印——比弟弟的还小。）', 4000, () => c.clue('print'));
+            setTimeout(() => c.UI.toast('提示：还可以再看看供桌底下的小布包'), 2600);
             return;
           }
           if (c.S.flags.swept) {
@@ -702,7 +705,8 @@ G.LIGHT = {
   function innerSeen(c) { if (c.S.step === 'inner') { c.step('tear'); setTimeout(() => c.g('……门口的规矩……第二条……是谁写的……'), 1500); } }
   function eggReady(c) { return c.totalClues() >= c.TOTAL(); }
   async function ending(c) {
-    c.S.step = 'ending'; c.UI.objective('');
+    c.S.step = 'ending'; c.UI.objective(''); c.UI.prompt(null); c.UI.tip(null);
+    const hud = document.getElementById('hud'); if (hud) hud.classList.add('hidden');
     const egg = !!c.S.flags.wrote && eggReady(c);
     const say = (w, t, d) => { c.say(w, t, d); return wait(d + 450); };
     const narr = (t, d) => { c.narr(t, d); return wait(d + 450); };

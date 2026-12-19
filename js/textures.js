@@ -367,7 +367,11 @@ G.Tex = (function () {
   function glowDot() {
     return textCanvas(64, 64, (ctx, w, h) => {
       const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, 'rgba(255,200,130,0.9)'); g.addColorStop(0.3, 'rgba(255,150,60,0.35)'); g.addColorStop(1, 'rgba(255,120,40,0)');
+      g.addColorStop(0, 'rgba(255,255,255,0.78)');
+      g.addColorStop(0.22, 'rgba(255,255,255,0.28)');
+      g.addColorStop(0.48, 'rgba(255,255,255,0.08)');
+      g.addColorStop(0.75, 'rgba(255,255,255,0.015)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     });
   }

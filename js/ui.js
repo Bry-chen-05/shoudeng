@@ -43,7 +43,7 @@ G.UI = (function () {
     // 字幕迅速浮出后立即开口念，念完收起并停止
     await new Promise(r => setTimeout(r, 120 / (G.SPEED || 1)));
     if (mySeq !== saySeq) return;
-    let vd = 0; try { vd = G.Audio && G.Audio.voice ? await G.Audio.voice(text) : 0; } catch (e) {}
+    let vd = 0; try { vd = G.Audio && G.Audio.voice ? await G.Audio.voice(text, who) : 0; } catch (e) {}
     if (mySeq !== saySeq) return;
     sayT1 = setTimeout(() => {
       if (mySeq !== saySeq) return;

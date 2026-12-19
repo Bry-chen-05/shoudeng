@@ -169,9 +169,11 @@ G.World = {
       return { sp, ph: i * 1.7 + 0.5 };
     });
     updaters.push((t) => {
+      const col = refs.flameBlue ? 0x4ca8ff : 0xffa652;
       for (const g of hmGlows) {
         const f = 0.82 + Math.sin(t * 7.5 + g.ph) * 0.14 + Math.sin(t * 15.2 + g.ph) * 0.08;
-        g.sp.material.opacity = 0.20 * f;
+        g.sp.material.color.setHex(col);
+        g.sp.material.opacity = (refs.flameBlue ? 0.28 : 0.20) * f;
         g.sp.scale.set(0.09 * f, 0.135 * f, 1);
       }
     });
@@ -224,14 +226,19 @@ G.World = {
     let nextGust = 8, gustT = -10;
     updaters.push((t) => { if (t > nextGust) { gustT = t; nextGust = t + 12 + Math.random() * 16; } const k = t - gustT; refs.gust = k < 2.6 ? Math.sin(Math.min(1, k / 2.6) * Math.PI) : 0; });
     updaters.push((t) => {
+      const bl = refs.flameBlue || 0;
       for (const r of flames) {
         const n = Math.sin(t * 11 + r.ph) * 0.5 + Math.sin(t * 23.7 + r.ph * 2) * 0.3 + Math.sin(t * 5.1 + r.ph) * 0.4 + refs.gust * (Math.sin(t * 31 + r.ph) * 1.2 - 0.9);
         if (r.f) {
           r.f.scale.set(0.045 * r.s * (1 - n * 0.06), 0.1 * r.s * r.boost * (1 + n * 0.12), 1); r.h.material.opacity = (0.3 + n * 0.04) * Math.min(1.6, r.boost);
-          r.f.material.rotation = refs.flameLean + refs.gust * 0.4 * Math.sin(t * 4.3 + r.ph); r.f.material.color.setRGB((1 - refs.flameBlue * 0.6) * 2.6, (1 - refs.flameBlue * 0.3) * 2.2, 1.8);
-          r.h.material.color.setRGB((1 - refs.flameBlue * 0.7) * 1.3, (0.6 + refs.flameBlue * 0.2) * 1.3, (0.32 + refs.flameBlue * 0.6) * 1.3);
+          r.f.material.rotation = refs.flameLean + refs.gust * 0.4 * Math.sin(t * 4.3 + r.ph);
+          r.f.material.color.setRGB(bl ? 0.18 : 2.6, bl ? 1.55 : 2.2, bl ? 5.2 : 1.8);
+          r.h.material.color.setRGB(bl ? 0.16 : 1.3, bl ? 0.76 : 0.78, bl ? 2.5 : 0.42);
         }
-        if (r.light) r.light.intensity = r.base * (1 + n * 0.12);
+        if (r.light) {
+          r.light.intensity = r.base * (1 + n * 0.12);
+          if (r.light === refs.lampLight) r.light.color.setHex(bl ? 0x4ca8ff : 0xffa252);
+        }
       }
     });
     // 四盏命灯
@@ -249,6 +256,7 @@ G.World = {
       oldParts.push(cyl(0.004, 0.005, 0.03, M.ink, 0.03, 0.31, 0, { parent: lg, seg: 6 }));
       const fl = addFlame(lg, 0.03, 0.36, 0, 1.0);
       const tm = plane(0.065, 0.17, std({ map: tex(X.nameTag(NAMES[i])), roughness: 0.6 }), 0, 0.085, 0.16, 0, { parent: lg }); tm.rotation.x = -0.18;
+      cyl(0.14, 0.14, 0.4, new T.MeshBasicMaterial({ visible: false }), 0, 0.2, 0, { parent: lg, cast: false });   // 略放宽命灯点击判定，斜角不误点背后对联
       tag(lg, 'lamp' + i);
       refs.lamps.push({ group: lg, flame: fl, oldParts, pos: V(lx, 1.3, AZ - 0.12), iid: 'lamp' + i });
     });
@@ -295,7 +303,7 @@ G.World = {
     for (const sx of [-1, 1]) {
       chineseCandle(root, sx * 1.18 + (sx > 0 ? 0.04 : 0), 1.015, AZ - 0.1 + (sx > 0 ? 0.05 : 0), 1.0, 2.1, 'candle');
       const c = refs.candles[refs.candles.length - 1]; c.variant = sx < 0 ? 0 : 1; c.shake = true;
-      const L = c.light; L.castShadow = true; L.shadow.mapSize.set(512, 512); L.shadow.bias = -0.004; L.shadow.radius = 3; L.shadow.camera.near = 0.05; L.distance = 6;
+      const L = c.light; L.castShadow = true; L.shadow.mapSize.set(512, 512); L.shadow.bias = -0.002; L.shadow.normalBias = 0.035; L.shadow.radius = 3; L.shadow.camera.near = 0.05; L.distance = 6;
     }
     // 偏暗的房间里各点上几支蜡烛：自己找东西时至少看得清大概
     const roomCandle = (x, y, z, s, I, lv = 0) => { const g = chineseCandle(root, x, y, z, s, I * 2.5); if (s > 1.2) col(x - 0.18, x + 0.18, z - 0.18, z + 0.18, lv); return g; };
@@ -391,7 +399,7 @@ G.World = {
     const rb = group(1.95, 1.62, D - 0.03); rb.rotation.y = Math.PI;
     box(1.08, 0.9, 0.05, M.woodD, 0, 0, -0.01, { parent: rb });
     const ruleFace = plane(1.0, 0.82, std({ map: tex(X.ruleBoard()), roughness: 0.85 }), 0, 0, 0.02, 0, { parent: rb });
-    const torn = plane(0.11, 0.62, M.woodL, 0.19, 0.02, 0.025, 0, { parent: rb }); prop('ruleTorn', torn, false);
+    const torn = plane(0.21, 0.64, M.woodL, 0.055, 0.02, 0.025, 0, { parent: rb }); prop('ruleTorn', torn, false);
     tag(rb, 'rules'); refs.ruleBoard = rb; refs.rulesPos = V(1.95, 1.62, D);
     { const rl = new T.PointLight(0xffd29a, 0.9, 2.8, 2); rl.position.set(1.55, 2.1, D - 0.55); root.add(rl); }   // 门边木板上一点暖光：第一件事要找它，别藏在黑角落里
 
@@ -469,8 +477,11 @@ G.World = {
     box(0.02, 0.06, 0.09, M.brass, 0.02, 0.85, 1.12, { parent: cabDoor });
     prop('cabCandles', box(0.12, 0.08, 0.45, M.redWax, 0.02, 1.005, 0.1, { parent: cab }));   // 隔板上（载入后换成 Blender 做的那捆）
     tag(cab, 'cabinet'); col(-7.05, -6.5, -0.1, 1.3);
-    refs.cabLight = new T.PointLight(0xffb070, 0, 1.6, 2); refs.cabLight.position.set(-6.62, 1.32, 0.6); root.add(refs.cabLight);
-    refs.cabOpen = 0; updaters.push((t, dt) => { cabDoor.rotation.y += ((refs.cabOpen ? 1.6 : 0) - cabDoor.rotation.y) * Math.min(1, dt * 3); });
+    refs.cabLight = new T.PointLight(0xffb878, 0, 2.2, 2); refs.cabLight.position.set(-6.45, 1.32, 0.6); root.add(refs.cabLight);
+    refs.cabOpen = 0; updaters.push((t, dt) => {
+      cabDoor.rotation.y += ((refs.cabOpen ? 1.6 : 0) - cabDoor.rotation.y) * Math.min(1, dt * 3);
+      if (refs.cabOpen && refs.cabLight.intensity < 0.85) refs.cabLight.intensity += (0.85 - refs.cabLight.intensity) * Math.min(1, dt * 3);
+    });
     // 旧灯台（底下压着纸条一）
     const tbl = group(-5.0, 0, -1.0);
     box(1.2, 0.05, 0.6, M.woodL, 0, 0.78, 0, { parent: tbl });
@@ -481,9 +492,16 @@ G.World = {
     prop('note1', plane(0.1, 0.07, noteTex, -0.12, 0.807, 0.12, 0, { parent: tbl })).rotation.x = -Math.PI / 2;
     const basket = group(0.35, 0.805, 0, tbl); cyl(0.14, 0.11, 0.1, M.bamboo, 0, 0.05, 0, { parent: basket }); box(0.12, 0.01, 0.04, M.iron, 0, 0.1, 0, { parent: basket }); tag(basket, 'basket');
     col(-5.65, -4.35, -1.35, -0.65);
-    // 长竹竿、铁钎、扫帚
-    const pole = cyl(0.02, 0.02, 3.0, M.bamboo, -6.85, 1.45, 2.42); pole.rotation.z = 0.12; tag(prop('pole', pole), 'pole');
-    const rodG = group(-5.0, 1.5, 2.58); prop('rod', rodG); const rodM = cyl(0.012, 0.008, 0.8, M.iron, 0, 0, 0, { parent: rodG }); rodM.rotation.z = Math.PI / 2; box(0.04, 0.06, 0.04, M.woodD, -0.25, 0.05, 0, { parent: rodG }); box(0.04, 0.06, 0.04, M.woodD, 0.25, 0.05, 0, { parent: rodG }); tag(rodG, 'rod');
+    // 长竹竿、铁钎、扫帚（放宽点击盒，移离箱盖，墙钉留在墙上不粘到手持铁钎）
+    const poleG = group(-6.85, 1.45, 1.65); poleG.rotation.z = 0.1; prop('pole', poleG);
+    cyl(0.02, 0.02, 3.0, M.bamboo, 0, 0, 0, { parent: poleG });
+    box(0.24, 2.8, 0.24, new T.MeshBasicMaterial({ visible: false }), 0, 0, 0, { parent: poleG, cast: false });
+    tag(poleG, 'pole');
+    box(0.04, 0.06, 0.04, M.woodD, -5.25, 1.55, 2.58); box(0.04, 0.06, 0.04, M.woodD, -4.75, 1.55, 2.58);
+    const rodG = group(-5.0, 1.5, 2.58); prop('rod', rodG);
+    const rodM = cyl(0.014, 0.01, 0.84, std({ color: 0x767c84, metalness: 0.72, roughness: 0.42 }), 0, 0, 0, { parent: rodG }); rodM.rotation.z = Math.PI / 2;
+    box(0.95, 0.36, 0.28, new T.MeshBasicMaterial({ visible: false }), 0, 0, 0, { parent: rodG, cast: false });
+    tag(rodG, 'rod');
     const broom = group(-3.95, 0, 2.35); prop('broom', broom);
     { const tilt = group(0, 0, 0, broom); tilt.rotation.z = -0.15; tilt.position.x = -0.12;
       cyl(0.014, 0.016, 1.15, M.bamboo, 0, 0.88, 0, { parent: tilt });                       // 竹杆
@@ -511,24 +529,32 @@ G.World = {
     wall('x', 2.75, 3.35, 7.3, [], { H: WH + 0.1, dado: -1 });
     wall('z', 7.15, -1.55, 2.75, [], { H: WH + 0.1, dado: -1 });
     box(3.6, 0.3, 0.26, M.woodD, 5.25, WH - 0.15, 0.6, { unit: 1.5 });
-    // 祖父的床与帐子（帐子上是祖父的影子）
+    // 祖父的床与帐子（补上床垫、枕头、被褥与卧病轮廓，收紧判定区不抢右侧木箱准星）
     const bed = group(5.7, 0, -0.8);
     box(2.4, 0.45, 1.0, M.woodD, 0, 0.225, 0, { parent: bed });
+    box(2.26, 0.08, 0.92, std({ color: 0x6f5e48, roughness: 0.96 }), 0, 0.49, 0, { parent: bed });   // 床褥
+    const bedPillow = new T.Mesh(new T.CapsuleGeometry(0.075, 0.36, 6, 12), std({ color: 0x8e7c64, roughness: 0.95 }));
+    bedPillow.rotation.x = Math.PI / 2; bedPillow.scale.set(1.1, 1, 0.72); bedPillow.position.set(-0.82, 0.57, 0); bed.add(bedPillow);
+    const bedQuilt = box(1.58, 0.16, 0.84, std({ color: 0x2d3a4b, roughness: 0.95 }), 0.2, 0.60, 0, { parent: bed });
+    const bedMound = new T.Mesh(new T.CapsuleGeometry(0.17, 0.92, 8, 14), std({ color: 0x263344, roughness: 0.96 }));
+    bedMound.rotation.z = Math.PI / 2; bedMound.scale.set(1, 1, 0.85); bedMound.position.set(0.18, 0.69, 0.02); bed.add(bedMound);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, 2.0, 0.05, M.woodD, sx * 1.18, 1.0, sz * 0.48, { parent: bed });
     box(2.4, 0.05, 1.0, M.woodD, 0, 2.0, 0, { parent: bed });
     plane(2.3, 1.5, M.bedCloth, 0, 1.25, 0.5, 0, { parent: bed });
     plane(1.0, 1.5, M.bedCloth, -1.18, 1.25, 0, Math.PI / 2, { parent: bed }); plane(1.0, 1.5, M.bedCloth, 1.18, 1.25, 0, Math.PI / 2, { parent: bed });
-    const gpMat = new T.MeshBasicMaterial({ map: tex(X.person('oldsit')), transparent: true, opacity: 0.6, depthWrite: false });
+    const gpMat = new T.MeshBasicMaterial({ map: tex(X.person('oldsit')), transparent: true, opacity: 0.65, depthWrite: false });
     const gpLieMat = new T.MeshBasicMaterial({ map: tex(X.person('oldlie')), transparent: true, opacity: 0, depthWrite: false });
     const gpSit = plane(0.7, 1.4, gpMat, -0.3, 1.15, 0.51, 0, { parent: bed, receive: false });
-    const gpLie = plane(1.6, 0.8, gpLieMat, 0.1, 0.8, 0.51, 0, { parent: bed, receive: false });
+    const gpLie = plane(1.6, 0.8, gpLieMat, 0.1, 0.82, 0.51, 0, { parent: bed, receive: false });
     refs.grandpa = { mode: 'sit', sitMat: gpMat, lieMat: gpLieMat };
     updaters.push((t, dt) => {
       const g = refs.grandpa; const k = Math.min(1, dt * 2);
-      gpMat.opacity += ((g.mode === 'sit' ? 0.6 : 0) - gpMat.opacity) * k; gpLieMat.opacity += ((g.mode === 'lie' ? 0.55 : 0) - gpLieMat.opacity) * k;
-      gpSit.position.x = -0.3 + Math.sin(t * 0.5) * 0.01; gpLie.position.y = 0.8 + Math.sin(t * 1.2) * 0.008;
+      gpMat.opacity += ((g.mode === 'sit' ? 0.65 : 0) - gpMat.opacity) * k; gpLieMat.opacity += ((g.mode === 'lie' ? 0.72 : 0) - gpLieMat.opacity) * k;
+      bedMound.visible = g.mode === 'lie';
+      gpSit.position.x = -0.3 + Math.sin(t * 0.5) * 0.01; gpLie.position.y = 0.82 + Math.sin(t * 1.2) * 0.008;
     });
-    tag(bed, 'grandpa'); col(4.45, 6.95, -1.35, -0.25);
+    const gpHit = box(1.85, 1.7, 0.9, new T.MeshBasicMaterial({ visible: false }), -0.15, 0.95, 0.05, { parent: bed, cast: false });
+    tag(gpHit, 'grandpa'); col(4.45, 6.95, -1.35, -0.25);
     const bedLamp = new T.PointLight(0xffb060, 3.0, 5, 2); bedLamp.position.set(5.5, 1.1, -1.15); root.add(bedLamp); refs.bedLamp = bedLamp;
     // 你的铺盖
     const mat = group(5.6, 0, 2.0);
@@ -651,9 +677,23 @@ G.World = {
     cyl(0.32, 0.32, 0.04, M.bronze, 0, 1.3, 0, { parent: mirrorG, seg: 32 }).rotation.x = Math.PI / 2;
     const mirrorFace = new T.Mesh(new T.CircleGeometry(0.29, 32), new T.MeshBasicMaterial({ map: tex(X.mirror(false)) })); mirrorFace.position.set(0, 1.3, 0.025); mirrorG.add(mirrorFace); refs.mirrorFace = mirrorFace;
     refs.mirrorChild = tex(X.mirror(true));
-    const mirrorCloth = plane(0.7, 0.7, M.cloth, 0, 1.3, 0.05, 0, { parent: mirrorG }); prop('mirrorCloth', mirrorCloth);
+    const mirrorClothMat = (() => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+      g.fillStyle = '#4e4438'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 256; i += 6) { g.fillStyle = 'rgba(255,240,220,0.035)'; g.fillRect(i, 0, 2, 256); g.fillRect(0, i, 256, 2); }
+      // 淡淡的孩子香灰小手印
+      g.fillStyle = 'rgba(22,16,12,0.55)';
+      g.beginPath(); g.ellipse(134, 154, 24, 28, -0.15, 0, 7); g.fill();
+      [[108, 122, 6, 17, -0.38], [122, 112, 6, 20, -0.14], [136, 108, 6, 21, 0.05], [150, 114, 6, 19, 0.24], [162, 136, 6, 15, 0.52]].forEach(([x, y, rx, ry, r]) => {
+        g.beginPath(); g.ellipse(x, y, rx, ry, r, 0, 7); g.fill();
+      });
+      return std({ map: tex(cv), roughness: 0.96, side: T.DoubleSide });
+    })();
+    const mirrorCloth = plane(0.7, 0.7, mirrorClothMat, 0, 1.3, 0.05, 0, { parent: mirrorG }); prop('mirrorCloth', mirrorCloth);
     tag(mirrorG, 'mirror'); col(-1.75, -1.45, -7.2, -6.9);
-    const nicheBack = box(0.5, 0.45, 0.25, M.woodD, -0.4, 0.6, -5.93); tag(nicheBack, 'nicheBack'); refs.nicheBack = nicheBack;
+    // 嵌墙木框 + 北斗七星木匣（略微内嵌进墙体，消除悬浮感）
+    box(0.58, 0.52, 0.06, M.woodD, -0.4, 0.6, -5.81);
+    const nicheBack = box(0.5, 0.45, 0.18, M.woodD, -0.4, 0.6, -5.86); tag(nicheBack, 'nicheBack'); refs.nicheBack = nicheBack;
     const hall2 = new T.PointLight(0xffb070, 1.0, 5, 2); hall2.position.set(-0.4, 2.4, -4.4); root.add(hall2); refs.hall2Light = hall2;
     const innerL = new T.PointLight(0xd0c0a0, 0.5, 3.5, 2); innerL.position.set(0.5, 2.2, -6.6); root.add(innerL); refs.innerLight = innerL;
     // 阁楼检修口与梯子
@@ -662,7 +702,7 @@ G.World = {
       for (const sx of [-1, 1]) box(0.05, 4.0, 0.05, M.woodL, sx * 0.22, 2.0, 0, { parent: lean });
       for (let k = 0; k < 11; k++) box(0.44, 0.035, 0.035, M.woodL, 0, 0.3 + k * 0.34, 0, { parent: lean }); }
     tag(ladder, 'ladder');
-    tag(prop('hatchHit', box(0.8, 0.05, 0.75, new T.MeshBasicMaterial({ visible: false }), -1.6, HH, -3.97, { cast: false })), 'hatch');
+    tag(prop('hatchHit', box(1.5, 1.25, 1.5, new T.MeshBasicMaterial({ visible: false }), -1.6, HH - 0.55, -3.97, { cast: false })), 'hatch');
 
     // =========================================================
     // 阁楼（level 1）
@@ -762,7 +802,7 @@ G.World = {
     sun.position.set(-1.9, 7.5, 11.5); sun.target.position.set(-1.9, 0, 1.0);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
-    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; root.add(sun); root.add(sun.target);
+    sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.04; root.add(sun); root.add(sun.target);
     const bounce = new T.PointLight(0xffd6a0, 1.6, 5, 2); bounce.position.set(-1.3, 0.4, 1.2); root.add(bounce);
     const fill = new T.PointLight(0xffc48a, 0.8, 7, 2); fill.position.set(0.5, 3.2, 0.5); root.add(fill);
     const yardFill = new T.PointLight(0xffffff, 0.0, 8, 2); yardFill.position.set(0, 2.5, 6); root.add(yardFill);
@@ -905,7 +945,7 @@ G.World = {
     const SN = 500, spos = new Float32Array(SN * 3);
     for (let i = 0; i < SN; i++) { spos[i * 3] = (Math.random() - 0.5) * 7; spos[i * 3 + 1] = Math.random() * 6; spos[i * 3 + 2] = 3.6 + Math.random() * 5; }
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(spos, 3));
-    const snowfall = new T.Points(sg, new T.PointsMaterial({ map: glowTex, size: 0.06, color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })); snowfall.visible = false; root.add(snowfall); refs.snowfall = snowfall;
+    const snowfall = new T.Points(sg, new T.PointsMaterial({ map: glowTex, size: 0.045, color: 0xdcecff, transparent: true, opacity: 0.78, depthWrite: false, fog: false })); snowfall.visible = false; root.add(snowfall); refs.snowfall = snowfall;
     updaters.push((t, dt) => {
       if (!snowfall.visible) return; const p = sg.attributes.position;
       for (let i = 0; i < SN; i++) { let y = p.getY(i) - dt * (0.8 + (i % 5) * 0.15); if (y < 0) y = 6; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t + i) * dt * 0.3); }

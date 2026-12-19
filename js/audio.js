@@ -229,12 +229,15 @@ G.Audio = (function () {
       if (musicBuf[want]) play(musicBuf[want]);
       else ac.decodeAudioData(b64buf(G.MUSIC[want])).then(b => { musicBuf[want] = b; play(b); }).catch(e => console.warn('music', e));
     },
-    // ---------- 台词配音：按台词文字找到对应的录音，返回时长（毫秒） ----------
-    async voice(text) {
+    // ---------- 台词配音：按角色与台词文字找到对应的录音，返回时长（毫秒） ----------
+    async voice(text, who) {
       if (!ac || !G.VOICES) return 0;
       const my = ++voiceSeq; this.stopVoice();   // 新的一句开始，上一句立刻停，绝不叠在一起
       if (G.skipFast) return 0;   // 正在快进跳过剧情：不念
-      const key = normLine(text), v = G.VOICES[key]; if (!v) return 0;
+      const rawKey = normLine(text);
+      const roleHint = !who ? 'narrator' : /祖父|沈老/.test(who) ? 'grandpa' : /母亲|柳氏/.test(who) ? 'mother' : /父亲|沈德/.test(who) ? 'father' : /沈安|小孩|弟弟|井里/.test(who) ? 'boy' : '';
+      const key = (roleHint && G.VOICES[roleHint + '|' + rawKey]) ? (roleHint + '|' + rawKey) : rawKey;
+      const v = G.VOICES[key]; if (!v) return 0;
       const [role, b64] = v; const rate = { grandpa: 0.97, father: 1, mother: 1, boy: 1.04, narrator: 1 }[role] || 1;
       let buf = voiceBuf[key];
       if (!buf) { try { buf = voiceBuf[key] = await ac.decodeAudioData(b64buf(b64)); } catch (e) { return 0; } }
