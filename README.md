@@ -2,17 +2,20 @@
   <img src="docs/images/cover.jpg" alt="寿灯 · 祠堂十日 封面" width="100%" />
 </p>
 
-<h1 align="center">寿灯 · 祠堂十日</h1>
+<h1 align="center">寿灯 · 祠堂十日 / Life Lamp</h1>
 
 <p align="center">
-  <b>一款中式民俗微恐题材的 3D 第一人称密室解谜游戏（WebGL / Three.js）</b><br/>
-  <i>腊月廿一至除夕 · 沈家祠堂 · 一人一盏命灯，人在灯在</i>
+  <b>一款中式民俗微恐题材的 3D 第一人称密室解谜游戏（WebGL / Three.js · 支持中文 / English 双语切换）</b><br/>
+  <i>腊月廿一至除夕 · 沈家祠堂 · 一人一盏命灯，人在灯在</i><br/>
+  <i>A 3D Chinese Folk-Horror Mystery Escape Room · AI Browser Game Jam 6 Edition (v2.0)</i>
 </p>
 
 <p align="center">
-  <a href="https://bry-chen-05.github.io/shoudeng/"><strong>▶ 在线直接试玩（GitHub Pages）</strong></a>
+  <a href="https://bry-chen-05.github.io/shoudeng/"><strong>▶ 在线直接试玩（中文）</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/Bry-chen-05/shoudeng/releases"><strong>⬇ 下载离线单文件版 / Windows 版</strong></a>
+  <a href="https://bry-chen-05.github.io/shoudeng/?lang=en"><strong>▶ Play Online (English)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Bry-chen-05/shoudeng/releases"><strong>⬇ 下载离线单文件版 / itch.io HTML5 包</strong></a>
 </p>
 
 ---
@@ -43,7 +46,12 @@
   - 支持每日清早自动存档（`localStorage`）与暂停菜单「重玩当天」；
   - 新对话触发即刻打断旧对话，不排队拖慢探索节奏；
   - 东厢外祖父提供三段式渐进解谜提示，全员可通关；集齐十天全部 45 条线索可解锁隐藏结局。
-- **零依赖纯前端打包**：源码直接在浏览器运行，也可一键打包为单个离线 HTML 文件或 Windows Electron 桌面程序。
+- **v2.0 竞赛升级（AI Browser Game Jam 6 · SHAPE UP 主题）**：
+  - **完整中英双语体验（中文 / English）**：标题页右上角与暂停菜单一键切换，完整覆盖 10 天对话字幕、旁白、CG、笔记本、45 条线索、提示与全部谜题面板（保留原汁原味普通话配音）。
+  - **三大全新空间/形制机关**：第 6 天「北斗七星木匣」连星阵（含五声音阶铃音）、第 7 天「井底碎纸拼图」拼合孩童字条、第 8 天「底部悬浮直视 3D 牌位重排」（镜头直视牌位与烟熏轮廓背板，卡片互换时 3D 牌位实时滑移）；第 3 天新增金线祭品器形图标，第 4 天升级宣纸绢画全家福与孩童蜡笔画。
+  - **笔记本内置「追问祖父 · 自由对话」**：零 API Key 本地语义问答系统，支持中英文自由追问，外祖父的隐瞒/坦白程度随当前天数与命灯剩余长度动态变化。
+  - **标题页「AI 制作说明」弹窗**：透明展示 Qwen3-TTS 三阶段配音、Blender Python PBR 管线与纯前端 WebGL 工程架构。
+- **零依赖纯前端打包**：源码直接在浏览器运行，也可一键打包为单个离线 HTML 文件或 itch.io HTML5 嵌入包。
 
 ---
 
@@ -102,6 +110,7 @@ shoudeng/
 │   ├── textures.js            # 程序化书法牌匾、对联、名册与剪影贴图
 │   ├── player.js              # 第一人称移动与碰撞检测
 │   ├── ui.js                  # 字幕打断机制、提示、笔记本与面板控制
+│   ├── i18n.js                # 完整中英双语本地化引擎与 AI 制作说明弹窗
 │   ├── menu.js                # 暂停菜单、音量与 Tab 跳过
 │   ├── assets.js              # 内联压缩的 PBR GLB 3D 资产包
 │   └── voices.js              # 内联的全剧中文配音与背景音乐包

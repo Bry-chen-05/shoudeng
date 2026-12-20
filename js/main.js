@@ -288,6 +288,7 @@ window.G = window.G || {};
     const sv = G.Save && G.Save.load();
     const cb = $('continueBtn');
     if (cb && sv && sv.day >= 2) {
+      cb.dataset.day = sv.day; cb.dataset.date = sv.date;
       cb.textContent = `继续守祠 · 第${sv.day}天（${sv.date}）`;
       cb.classList.remove('hidden');
       $('startBtn').textContent = '从头开始';
@@ -295,6 +296,9 @@ window.G = window.G || {};
       cb.addEventListener('click', () => begin(false, sv));
     }
   }
+  if ($('langToggle') && G.I18N) $('langToggle').addEventListener('click', () => G.I18N.toggle());
+  if ($('aiCraftBtn') && G.I18N) $('aiCraftBtn').addEventListener('click', () => G.I18N.showAICraft());
+  if (G.I18N) G.I18N.applyStaticDOM();
 
   G.Main = { begin, interact, relock, coolClick, world, player, story, camera, renderer, scene, setStarted(v) { started = v; } };
 })();

@@ -36,7 +36,8 @@ G.Story = function (world, player, camera) {
   const has = id => !!S.items[id];
   function renderInv() {
     const el = document.getElementById('inv'); if (!el) return;
-    const names = Object.values(S.items); el.innerHTML = names.length ? '<span class="label">随身</span>' + names.map(n => `<span class="it">${n}</span>`).join('') : '';
+    const tr = s => (G.I18N ? G.I18N.t(s) : s);
+    const names = Object.values(S.items); el.innerHTML = names.length ? `<span class="label">${tr('随身')}</span>` + names.map(n => `<span class="it">${tr(n)}</span>`).join('') : '';
   }
   function clue(id) {
     const d = day(); const key = d.n + ':' + id; if (S.clues[key] || !d.clues[id]) return;
@@ -52,39 +53,211 @@ G.Story = function (world, player, camera) {
   function notePanel(title, html, cls = 'paper', onClose) { A.paper(); UI.openPanel(`<h2>${title}</h2>${html}`, cls, onClose); }
   function lockPanel(o) {
     A.tick(); const n = o.code.length; const v = new Array(n).fill(0);
+    const dig = k => (G.I18N ? G.I18N.digit(k) : CN[k]);
     const lab = i => o.labels && o.labels[i] ? `<div class="lab">${o.labels[i]}</div>` : '';
-    const dial = i => `<div class="dial">${lab(i)}<button data-d="${i}" data-s="1">▲</button><div class="num" id="d${i}">${CN[0]}</div><button data-d="${i}" data-s="-1">▼</button></div>`;
+    const dial = i => `<div class="dial">${lab(i)}<button data-d="${i}" data-s="1">▲</button><div class="num" id="d${i}">${dig(0)}</div><button data-d="${i}" data-s="-1">▼</button></div>`;
     UI.openPanel(`<h2>${o.title}</h2><p class="dim center">${o.desc || ''}</p>${o.plate ? `<div class="plate">${o.plate}</div>` : ''}
       <div class="lock" id="lock">${v.map((_, i) => dial(i)).join('')}</div>
       <div class="center"><button class="act" id="pull">${o.btn || '打开'}</button></div>
       <p class="dim center small">卡住了，可以去问问${o.helper || day().helper || '祖父'}。</p>`, 'metal');
     document.querySelectorAll('.dial button').forEach(b => b.onclick = () => {
-      const i = +b.dataset.d; v[i] = (v[i] + (+b.dataset.s) + 10) % 10; document.getElementById('d' + i).textContent = CN[v[i]]; A.tick();
+      const i = +b.dataset.d; v[i] = (v[i] + (+b.dataset.s) + 10) % 10; document.getElementById('d' + i).textContent = dig(v[i]); A.tick();
     });
     document.getElementById('pull').onclick = () => {
       if (v.join('') === o.code) { A.unlock(); UI.closePanel(); G.Main.relock(); o.onOk(); }
       else { A.clunk(); const l = document.getElementById('lock'); l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake'); }
     };
   }
-  // 排序：点两个交换位置，排对了自动完成
+  // 排序：点两个交换位置，排对了自动完成（支持 dock: true 底部悬浮栏，实时观察背后 3D 机关！）
   function orderPanel(o) {
     A.tick(); const cur = o.start.slice(); let solved = false;
     const draw = () => {
-      document.getElementById('ord').innerHTML = cur.map((t, i) => `<button class="tile ${sel === i ? 'sel' : ''}" data-i="${i}">${o.render ? o.render(t) : t}</button>`).join('');
+      const el = document.getElementById('ord');
+      const h = cur.map((t, i) => `<button class="tile ${sel === i ? 'sel' : ''}" data-i="${i}">${o.render ? o.render(t) : t}</button>`).join('');
+      el.innerHTML = G.I18N ? G.I18N.html(h) : h;
       document.querySelectorAll('#ord .tile').forEach(b => b.onclick = () => {
         if (solved) return;
-        const i = +b.dataset.i; A.tick();
-        if (sel === null) sel = i; else { [cur[sel], cur[i]] = [cur[i], cur[sel]]; sel = null; if (o.onSwap) o.onSwap(cur); }
+        const i = +b.dataset.i;
+        if (sel === null) { sel = i; A.tick(); }
+        else if (sel === i) { sel = null; A.tick(); }
+        else { [cur[sel], cur[i]] = [cur[i], cur[sel]]; sel = null; (A.slide || A.tick)(); if (o.onSwap) o.onSwap(cur); }
         draw();
         if (cur.join('|') === o.target.join('|')) {
           solved = true;
-          setTimeout(() => { A.unlock(); UI.closePanel(); G.Main.relock(); o.onOk(); }, 500);
+          setTimeout(() => { A.unlock(); UI.closePanel(); G.Main.relock(); o.onOk(); }, 550);
         }
       });
     };
     let sel = null;
-    UI.openPanel(`<h2>${o.title}</h2><p class="dim">${o.desc}</p><div class="ord ${o.vertical ? 'vert' : ''}" id="ord"></div><p class="dim small">点一个，再点另一个，两者交换位置。</p>`, 'paper');
+    if (o.onOpen) o.onOpen();
+    UI.openPanel(`<h2>${o.title}</h2><p class="dim">${o.desc}</p><div class="ord ${o.vertical ? 'vert' : ''}" id="ord"></div><p class="dim small">点一个，再点另一个，两者交换位置。</p>`, o.dock ? 'paper dock' : 'paper', () => { if (o.onClose) o.onClose(); });
     draw();
+  }
+  // 第 6 天：后堂内间北斗七星木匣 · 点星连阵机关（呼应主题 SHAPE UP）
+  function beidouPanel(onOk) {
+    A.tick();
+    const en = G.I18N && G.I18N.isEn;
+    const stars = [
+      { id: 0, name: en ? 'Dubhe' : '天枢', x: 74, y: 122 },
+      { id: 1, name: en ? 'Merak' : '天璇', x: 96, y: 190 },
+      { id: 2, name: en ? 'Phecda' : '天玑', x: 184, y: 194 },
+      { id: 3, name: en ? 'Megrez' : '天权', x: 194, y: 124 },
+      { id: 4, name: en ? 'Alioth' : '玉衡', x: 268, y: 106 },
+      { id: 5, name: en ? 'Mizar' : '开阳', x: 342, y: 82 },
+      { id: 6, name: en ? 'Alkaid' : '摇光', x: 422, y: 112 },
+    ];
+    let seq = [], solved = false;
+    const draw = (errIdx = -1) => {
+      const box = document.getElementById('beidouBox'); if (!box) return;
+      let lines = '';
+      for (let k = 1; k < seq.length; k++) {
+        const a = stars[seq[k - 1]], b = stars[seq[k]];
+        lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#f2c96b" stroke-width="3" stroke-linecap="round" opacity="0.9"/>`;
+      }
+      const dots = stars.map(s => {
+        const lit = seq.includes(s.id), err = errIdx === s.id;
+        return `<g class="b-star ${lit ? 'lit' : ''} ${err ? 'err' : ''}" data-id="${s.id}" style="cursor:pointer">
+          <circle cx="${s.x}" cy="${s.y}" r="22" fill="transparent"/>
+          <circle cx="${s.x}" cy="${s.y}" r="${lit ? 11 : 8}" fill="${err ? '#d83828' : lit ? '#ffdf88' : '#7b5f35'}" stroke="#e6c278" stroke-width="2"/>
+          <text x="${s.x}" y="${s.y + 27}" text-anchor="middle" fill="${lit ? '#ffe299' : '#a8916b'}" font-size="13">${s.name}</text>
+        </g>`;
+      }).join('');
+      box.innerHTML = `<svg viewBox="0 0 490 250" class="beidou-svg">
+        <defs><radialGradient id="bgG" cx="50%" cy="50%" r="60%"><stop offset="0%" stop-color="#2c1d12"/><stop offset="100%" stop-color="#140c08"/></radialGradient></defs>
+        <rect x="4" y="4" width="482" height="242" rx="6" fill="url(#bgG)" stroke="#7c5e34" stroke-width="2"/>
+        <path d="M74,122 L96,190 L184,194 L194,124 L268,106 L342,82 L422,112" fill="none" stroke="rgba(220,180,105,0.16)" stroke-width="2" stroke-dasharray="5 5"/>
+        ${lines}${dots}
+      </svg>`;
+      box.querySelectorAll('.b-star').forEach(el => el.onclick = () => {
+        if (solved) return;
+        const id = +el.dataset.id;
+        if (seq.includes(id)) return;
+        const fwdOk = seq.length === 0 ? (id === 0 || id === 6) : (seq[0] === 0 ? id === seq.length : id === 6 - seq.length);
+        if (fwdOk) {
+          seq.push(id); (A.chime || A.tick)(seq.length - 1); draw();
+          if (seq.length === 7) {
+            solved = true;
+            setTimeout(() => { A.unlock(); UI.closePanel(); G.Main.relock(); onOk(); }, 600);
+          }
+        } else {
+          A.clunk(); seq = []; draw(id);
+          setTimeout(() => draw(-1), 420);
+        }
+      });
+    };
+    UI.openPanel(`<h2>北斗七星木匣</h2>
+      <p class="dim center">匣面嵌着七枚铜星，刻着一行小字：<span class="kai">「起于斗口或杓尾，依序连成北斗」</span></p>
+      <div id="beidouBox" class="beidou-wrap"></div>
+      <p class="dim small center">从「天枢」或「摇光」起手，沿勺形依次点亮七星连线。</p>`, 'metal');
+    draw();
+  }
+  // 第 7 天：井底碎纸拼图 · 拼合撕碎的孩童字条（呼应主题 SHAPE UP）
+  function mendNotePanel(onOk) {
+    A.paper();
+    const en = G.I18N && G.I18N.isEn;
+    const pieces = [
+      { id: 0, ch: en ? 'I' : '我', sub: en ? 'At midnight...' : '半夜看见家人……', edge: 'torn-r' },
+      { id: 1, ch: en ? "DON'T" : '不', sub: en ? '...do not follow' : '……不要跟', edge: 'torn-lr' },
+      { id: 2, ch: en ? 'WANT' : '想', sub: en ? 'Before fire dies...' : '灯灭之前……', edge: 'torn-lr' },
+      { id: 3, ch: en ? 'TO GO.' : '走。', sub: en ? '...never leave' : '……不许走', edge: 'torn-l' },
+    ];
+    const cur = [2, 0, 3, 1];
+    let sel = null, solved = false;
+    const draw = () => {
+      const el = document.getElementById('mendGrid'); if (!el) return;
+      el.innerHTML = cur.map((pid, i) => {
+        const p = pieces[pid];
+        return `<button class="mend-piece ${p.edge} ${sel === i ? 'sel' : ''}" data-i="${i}">
+          <span class="m-sub">${p.sub}</span>
+          <span class="m-ch kai">${p.ch}</span>
+        </button>`;
+      }).join('');
+      el.querySelectorAll('.mend-piece').forEach(b => b.onclick = () => {
+        if (solved) return;
+        const i = +b.dataset.i;
+        if (sel === null) { sel = i; A.tick(); }
+        else if (sel === i) { sel = null; A.tick(); }
+        else { [cur[sel], cur[i]] = [cur[i], cur[sel]]; sel = null; A.paper(); }
+        draw();
+        if (cur.join(',') === '0,1,2,3') {
+          solved = true;
+          el.classList.add('mended');
+          setTimeout(() => { A.unlock(); UI.closePanel(); G.Main.relock(); onOk(); }, 650);
+        }
+      });
+    };
+    UI.openPanel(`<h2>拼合井底碎纸</h2>
+      <p class="dim">小布鞋里塞着一张撕成四片的旧纸，上面是孩子歪歪扭扭的字迹。点两片交换位置，把字拼完整。</p>
+      <div id="mendGrid" class="mend-grid"></div>`, 'paper');
+    draw();
+  }
+  // 东厢自由追问祖父（本地零 Key 语义推理对话，根据天数动态决定祖父的隐瞒/动摇程度）
+  function askGrandpaPanel() {
+    const d = day(); if (!d || d.n >= 10) return;
+    const n = d.n, wick = fmt(d.lamps[0]);
+    const stateTxt = n < 5 ? '尚能撑坐（守口如瓶）' : n < 8 ? '卧病咳喘（言语动摇）' : '灯芯将尽（不再隐瞒）';
+    const reply = (qRaw) => {
+      const q = (qRaw || '').toLowerCase().trim();
+      if (!q) return '「……想问什么，就直说吧。」';
+      if (/平|我|谁|名字|阿平|who|ping|name|am i|ghost|dead|死/.test(q)) {
+        if (n <= 4) return '「阿平？……不过是给你起的一个顺口名字。守祠的人，不问来处，管好供桌上的灯便是。」';
+        if (n <= 7) return '「……咳……你的手怎么这么凉……别问了，别往镜子里看，替爷爷守着灯就好……」';
+        return '「阿平……你就是沈平，是爷爷十二年前没留住的长孙。那年除夕你发着高烧，爷爷接受不了，才点了第五盏灯把你留下来……」';
+      }
+      if (/灯|芯|长|短|烧|剪|wick|lamp|oil|cut|flame|fire/.test(q)) {
+        if (n <= 3) return '「一人一盏，人在灯在。灯芯一寸不少，都有去处。你只管清早量准、记进名册，夜里的事别多打听。」';
+        if (n <= 7) return '「……人过一夜，灯自然短一分。可这几夜少的远不止那些……接过去的灯芯，有一半……终究还是被那盏灯吸走了……」';
+        return '「哪有什么借寿……四盏灯少掉的每一寸，都喂进了牌位底下那盏小灯。再这么烧下去，除夕夜你娘的灯就撑不住了……」';
+      }
+      if (/北斗|借寿|秘法|匾|star|dipper|beidou|secret|borrow/.test(q)) {
+        if (n <= 4) return '「老辈人说，北斗主死，人的寿数都记在北斗星上。诚心的人把灯芯接给至亲……行了，干活去吧，别老盯着那块匾。」';
+        if (n <= 7) return '「……那年除夕我实在撑不住了，才借北斗的老话编了那么个法子……咳、咳……是我糊涂啊……」';
+        return '「北斗借寿是我亲手编出来的谎话。我只是……舍不得平儿走。木匣上刻着七星，藏的不过是老夫一点执念。」';
+      }
+      if (/规矩|木板|第二条|门|rule|board|door|tear/.test(q)) {
+        if (n <= 5) return '「门口的规矩，一条也不许破。子时以后别待在前堂，看见人也别叫……记住了，都是为了家里安生。」';
+        if (n <= 7) return '「……祠规本来只有三条。门口多出来的那两条，字迹稚嫩得很……那条让人夜里互相躲着的规矩，你去撕了吧。」';
+        return '「门口的规矩，是你自己十二年前写下的。你不记得自己已经死了，只想让一家人永远别说破、永远留在这座祠堂里。」';
+      }
+      if (/后堂|帘|牌位|暗格|第五|镜|back|curtain|tablet|fifth|mirror/.test(q)) {
+        if (n <= 2) return '「别往后堂去！祖宗要清静，供桌前面的活干完就早点歇着。」';
+        if (n <= 7) return '「……帘子后面暖和，是因为那里还点着一盏灯……内间的帘钩挂得高，你若真想看，就自己去看吧……」';
+        return '「牌位架底下的暗格里，第五盏灯亮了十二年。除夕夜拉开帘子，让全家人都看见吧……也该放手了。」';
+      }
+      if (/娘|母|柳|烫伤|棉袄|mother|mom|burn|coat/.test(q)) {
+        if (n <= 4) return '「柳氏心细，手上的烫伤不过是添灯油不小心沾的。小年以后她夜里常来祠堂，你别惊动她。」';
+        if (n <= 7) return '「……十二年前那场大雪，她连夜走山路去请郎中，没赶回来……这些年，她心里比谁都苦啊……」';
+        return '「她早就发现第五盏灯了。十二年，每晚剪下一寸灯芯给你，四千三百八十寸……现在她的灯只剩最后一点了。」';
+      }
+      if (/爹|父|咳|血|手帕|father|dad|blood|cough/.test(q)) {
+        if (n <= 5) return '「沈德身子骨一向硬朗，冬日受了点风寒罢了。灯芯的事，我没叫他管。」';
+        return '「他咳了血，安儿偷偷剪灯芯给他，他又偷偷剪回去给安儿……父子俩互相瞒着，反倒白白折了一半灯芯。」';
+      }
+      if (/弟|安|小孩|窗|井|brother|boy|an|well|child/.test(q)) {
+        if (n <= 4) return '「安儿小，爱瞎跑爱瞎画。他若在窗外跟你搭话，别跟着他乱跑。」';
+        return '「只有小孩子眼里干净，能看见你……他一直记挂着娘嘴里提过的那个哥哥。」';
+      }
+      return n <= 4
+        ? '「……有些事，现在问了我也不能说。先把手头的事做完，灯芯会替我告诉你。」'
+        : '「……咳……我记性越来越差了。你问的事，答案都在名册、后堂和阁楼里，自己去看吧……」';
+    };
+    const pills = ['命灯与灯芯', '北斗借寿', '门口的规矩', '阿平是谁', '后堂与第五盏灯', '母亲与父亲'];
+    UI.openPanel(`<h2>追问祖父</h2>
+      <p class="dim small">第 ${n} 天 · 祖父命灯仅剩 <b>${wick}</b> · 当前状态：${stateTxt}</p>
+      <div class="ask-pills">${pills.map(p => `<button class="ask-pill" data-q="${p}">${p}</button>`).join('')}</div>
+      <div class="ask-row"><input id="askIn" type="text" placeholder="输入你想追问祖父的话（支持中文或英文）..." /><button class="act" id="askGo">追问</button></div>
+      <div id="askOut" class="ask-out">「来了？有话就问吧……趁我还说得出话。」</div>`, 'paper');
+    const out = document.getElementById('askOut'), inp = document.getElementById('askIn');
+    const run = (txt) => {
+      A.tick();
+      const dispQ = G.I18N ? G.I18N.t(txt) : txt;
+      const ans = G.I18N ? G.I18N.t(reply(txt)) : reply(txt);
+      const qPrefix = G.I18N ? G.I18N.t('你问：') : '你问：';
+      out.innerHTML = `<span class="ask-q">${qPrefix}${dispQ}</span><p>${ans}</p>`;
+    };
+    document.querySelectorAll('.ask-pill').forEach(b => b.onclick = () => { inp.value = b.textContent; run(b.dataset.q); });
+    document.getElementById('askGo').onclick = () => { if (inp.value.trim()) run(inp.value.trim()); };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && inp.value.trim()) run(inp.value.trim()); });
   }
   function confirmPanel(title, text, yes, no, onYes, onNo) {
     UI.openPanel(`<h2>${title}</h2><p>${text}</p><div class="center"><button class="act" id="cy">${yes}</button><button class="act ghost" id="cn">${no}</button></div>`, 'paper', () => { if (onNo && !answered) onNo(); });
@@ -95,12 +268,18 @@ G.Story = function (world, player, camera) {
 
   // ---------- 量灯与名册 ----------
   const LAMP_NAMES = ['沈老', '沈德', '柳氏', '沈安'], LAMP_WHO = ['祖父', '父亲', '母亲', '次子'];
-  const fmt = v => { let c = Math.floor(v + 1e-6), f = Math.round((v - c) * 10); if (f >= 10) { c++; f = 0; } return (c ? CN[c] + '寸' : '') + (f ? CN[f] + '分' : (c ? '' : '〇')); };
+  const fmt = v => {
+    if (G.I18N && G.I18N.isEn) return v.toFixed(1) + ' cun';
+    let c = Math.floor(v + 1e-6), f = Math.round((v - c) * 10);
+    if (f >= 10) { c++; f = 0; }
+    return (c ? CN[c] + '寸' : '') + (f ? CN[f] + '分' : (c ? '' : '〇'));
+  };
   function measurePanel() {
     const d = day(), prev = DAYS[S.day - 2];
     const rows = d.lamps.map((v, i) => {
       const pct = Math.max(2, Math.min(100, v * 10));
-      const pMark = prev ? `<span class="m-prev" style="left:${Math.min(100, prev.lamps[i] * 10)}%" title="昨日刻度"></span>` : '';
+      const prevTitle = G.I18N ? G.I18N.t('昨日刻度') : '昨日刻度';
+      const pMark = prev ? `<span class="m-prev" style="left:${Math.min(100, prev.lamps[i] * 10)}%" title="${prevTitle}"></span>` : '';
       return `<tr><td class="nm">${LAMP_NAMES[i]}</td><td class="rel">${LAMP_WHO[i]}</td>
         <td class="val"><span class="m-bar-wrap"><span class="m-bar ${v <= 2.0 ? 'low' : ''}" style="width:${pct}%"></span>${pMark}</span><span class="ink">${fmt(v)}</span></td></tr>`;
     }).join('');
@@ -137,8 +316,10 @@ G.Story = function (world, player, camera) {
       html += `<details ${x.n === S.day ? 'open' : ''}><summary>${x.date}　${x.room}　${Object.keys(x.clues).filter(id => S.clues[x.n + ':' + id]).length}/5</summary><ul class="clues">${items}</ul></details>`;
     }
     html += `</div><p class="dim small">线索不影响通关。十天的线索全部找齐，除夕夜会多出一段彩蛋结局。每天清晨会自动存档。</p>
+      ${S.day >= 1 && S.day < 10 ? '<div class="center" style="margin:10px 0 4px"><button class="act ghost" id="btnAskGp">追问祖父 · 自由对话</button></div>' : ''}
       <div class="keys"><span>WASD 移动</span><span>鼠标 转头</span><span>E / 左键 互动</span><span>Shift 快走</span><span>J 笔记本</span><span>空格 暂停</span></div>`;
     UI.openPanel(`<h2>笔记本</h2>${html}`, 'paper');
+    const ag = document.getElementById('btnAskGp'); if (ag) ag.onclick = () => askGrandpaPanel();
   }
 
   // ---------- 提示 ----------
@@ -396,8 +577,9 @@ G.Story = function (world, player, camera) {
 
   // 传给每一天的工具箱
   const C = {
-    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, notePanel, confirmPanel,
+    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, beidouPanel, mendNotePanel, askGrandpaPanel, notePanel, confirmPanel,
     climb, tip: (t) => UI.tip(t, (day().helper || '祖父') + '：'), fmt, CN, refresh: refreshObjective, totalClues, TOTAL,
+    trHtml: s => (G.I18N ? G.I18N.html(s) : s),
     g: (t, dur, cb) => say(day().n >= 5 && day().n < 10 ? '祖父（病中）' : '祖父', t, dur, cb),
     boy: (t, dur, cb) => say('沈安', t, dur, cb),
     finish: (kind) => finish(kind),

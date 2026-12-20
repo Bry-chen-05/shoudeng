@@ -435,36 +435,159 @@ G.Tex = (function () {
       ctx.fillStyle = 'rgba(120,110,95,0.12)'; ctx.fillRect(0, 0, w, h * 0.12);  // 上沿落的灰
     });
   }
-  // 十二年前的全家像（男孩的脸被香火熏黑）
+  // 十二年前的全家像（工笔复古旧照风，男孩的脸被香火熏黑）
   function portrait(clean) {
     return textCanvas(512, 380, (ctx, w, h) => {
       ctx.drawImage(paper(97), 0, 0, w, h);
-      ctx.fillStyle = 'rgba(120,80,30,0.25)'; ctx.fillRect(0, 0, w, h);
-      const fig = (x, y, s, face) => {
-        ctx.fillStyle = 'rgba(40,30,22,0.85)'; ctx.beginPath(); ctx.ellipse(x, y, 22 * s, 26 * s, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = face || '#d8c29a'; ctx.beginPath(); ctx.ellipse(x, y + 3 * s, 17 * s, 20 * s, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = 'rgba(60,40,28,0.9)'; ctx.beginPath(); ctx.moveTo(x - 38 * s, y + 140 * s); ctx.quadraticCurveTo(x, y + 20 * s, x + 38 * s, y + 140 * s); ctx.fill();
+      // 泛黄老绢纸底色与四角暗角
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, 310);
+      bg.addColorStop(0, 'rgba(186,154,104,0.18)');
+      bg.addColorStop(1, 'rgba(42,26,14,0.52)');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      // 双层古画装裱框
+      ctx.strokeStyle = 'rgba(72,46,24,0.65)'; ctx.lineWidth = 3; ctx.strokeRect(14, 14, w - 28, h - 28);
+      ctx.strokeStyle = 'rgba(72,46,24,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(20, 20, w - 40, h - 40);
+      // 背景淡淡的祠堂木格窗与牌匾剪影
+      ctx.strokeStyle = 'rgba(65,42,24,0.16)'; ctx.lineWidth = 2;
+      for (let gx = 48; gx < w - 48; gx += 38) { ctx.beginPath(); ctx.moveTo(gx, 32); ctx.lineTo(gx, 165); ctx.stroke(); }
+      ctx.strokeRect(48, 32, w - 96, 133);
+
+      const drawPerson = (x, y, s, opts = {}) => {
+        ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+        // 袍服肩膀与立领
+        const robe = ctx.createLinearGradient(0, 20, 0, 155);
+        robe.addColorStop(0, opts.robeTop || '#2e2219');
+        robe.addColorStop(1, opts.robeBot || '#19110c');
+        ctx.fillStyle = robe;
+        ctx.beginPath();
+        ctx.moveTo(-44, 150); ctx.quadraticCurveTo(-40, 42, -16, 28);
+        ctx.lineTo(16, 28); ctx.quadraticCurveTo(40, 42, 44, 150); ctx.closePath(); ctx.fill();
+        // 对襟/盘扣线条
+        ctx.strokeStyle = 'rgba(210,180,130,0.28)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, 32); ctx.lineTo(0, 145); ctx.stroke();
+        for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(-6, 48 + k * 20); ctx.lineTo(6, 48 + k * 20); ctx.stroke(); }
+        // 颈部与脸庞
+        ctx.fillStyle = '#c4a67c'; ctx.fillRect(-8, 18, 16, 16);
+        ctx.fillStyle = opts.face || '#d9bf94';
+        ctx.beginPath(); ctx.ellipse(0, 0, 18, 23, 0, 0, 7); ctx.fill();
+        // 头发 / 瓜皮帽 / 发髻
+        ctx.fillStyle = opts.hair || '#261d17';
+        if (opts.cap) {
+          ctx.beginPath(); ctx.arc(0, -10, 18, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, -28, 3.5, 0, 7); ctx.fill();
+        } else if (opts.bun) {
+          ctx.beginPath(); ctx.arc(0, -8, 19, Math.PI * 0.92, Math.PI * 0.08); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0, -26, 10, 7, 0, 0, 7); ctx.fill();
+          ctx.strokeStyle = '#b9934c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -26); ctx.lineTo(14, -26); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(0, -9, 19, Math.PI * 0.95, Math.PI * 0.05); ctx.fill();
+        }
+        // 五官（含蓄淡墨）
+        if (!opts.noFace) {
+          ctx.strokeStyle = 'rgba(42,28,18,0.65)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-10, -5); ctx.quadraticCurveTo(-6, -8, -2, -5); ctx.moveTo(2, -5); ctx.quadraticCurveTo(6, -8, 10, -5); ctx.stroke();
+          ctx.fillStyle = 'rgba(34,22,14,0.78)';
+          ctx.beginPath(); ctx.arc(-6, -1, 1.8, 0, 7); ctx.arc(6, -1, 1.8, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(-1, 6); ctx.lineTo(2, 6); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-5, 11); ctx.quadraticCurveTo(0, opts.smile ? 14 : 11, 5, 11); ctx.stroke();
+          if (opts.beard) {
+            ctx.fillStyle = 'rgba(180,172,158,0.72)';
+            ctx.beginPath(); ctx.moveTo(-10, 14); ctx.quadraticCurveTo(0, 34, 10, 14); ctx.quadraticCurveTo(0, 18, -10, 14); ctx.fill();
+          }
+        }
+        ctx.restore();
       };
-      fig(110, 120, 1.15); fig(220, 110, 1.2); fig(330, 125, 1.1);
-      fig(345, 200, 0.75, clean ? '#d8c29a' : '#16100c'); // 母亲怀里的男孩
-      ctx.fillStyle = 'rgba(30,20,10,0.6)'; ctx.font = `20px ${FONT_KAI}`; ctx.fillText('沈氏合家', 420, 40);
-      if (!clean) { const g = ctx.createRadialGradient(345, 200, 4, 345, 200, 46); g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(280, 140, 130, 130); }
+
+      // 祖父（左，瓜皮帽+花白胡须）、父亲（中，深长衫）、母亲（右，发髻+袄裙）
+      drawPerson(118, 145, 1.12, { cap: true, beard: true, hair: '#6b6258', robeTop: '#36291e' });
+      drawPerson(236, 130, 1.18, { robeTop: '#24201c', robeBot: '#14110f' });
+      drawPerson(356, 148, 1.08, { bun: true, smile: true, robeTop: '#472520', robeBot: '#291310' });
+      // 母亲怀里的七岁沈平（小棉袄）
+      drawPerson(316, 224, 0.78, { smile: true, noFace: !clean, face: clean ? '#dfca9f' : '#241a12', robeTop: '#324256', robeBot: '#1d2734' });
+
+      // 香火熏黑男孩脸部的多层焦斑
+      if (!clean) {
+        for (const [ox, oy, r, a] of [[316, 222, 42, 0.92], [322, 212, 30, 0.65], [308, 232, 26, 0.55]]) {
+          const sg = ctx.createRadialGradient(ox, oy, 3, ox, oy, r);
+          sg.addColorStop(0, `rgba(12,8,6,${a})`);
+          sg.addColorStop(0.55, `rgba(28,18,12,${a * 0.55})`);
+          sg.addColorStop(1, 'rgba(12,8,6,0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ox, oy, r, 0, 7); ctx.fill();
+        }
+      }
+      // 右上角竖排落款 + 朱红小印
+      ctx.fillStyle = 'rgba(40,26,16,0.72)'; ctx.font = `18px ${FONT_KAI}`;
+      vText(ctx, '沈氏合家', 466, 42, 18, 1.18);
+      ctx.fillStyle = 'rgba(148,32,22,0.75)'; ctx.fillRect(456, 136, 20, 20);
+      ctx.fillStyle = 'rgba(244,230,204,0.9)'; ctx.font = `13px ${FONT_SONG}`; ctx.textAlign = 'center'; ctx.fillText('沈', 466, 140);
     });
   }
-  // 弟弟画的全家福：五个人，第五个没有脸
+  // 弟弟画的全家福：泛黄折痕纸上的炭笔蜡笔画（祠堂屋檐、红灯笼、五个人，第五个脸是一团黑雾）
   function kidDrawing() {
     return textCanvas(512, 340, (ctx, w, h) => {
-      ctx.fillStyle = '#efe6d0'; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#2b2b33'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-      const xs = [70, 165, 260, 355, 450], hs = [1, 1, 0.95, 0.7, 0.75];
+      ctx.drawImage(paper(41), 0, 0, w, h);
+      ctx.fillStyle = 'rgba(242,232,206,0.55)'; ctx.fillRect(0, 0, w, h);
+      // 折纸十字折痕
+      ctx.strokeStyle = 'rgba(120,96,64,0.22)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+      // 孩子歪扭画出的祠堂飞檐与两盏红灯笼
+      ctx.strokeStyle = '#3b332c'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(28, 72); ctx.quadraticCurveTo(256, 26, 484, 72); ctx.stroke();
+      for (const lx of [78, 434]) {
+        ctx.fillStyle = 'rgba(186,48,34,0.82)'; ctx.beginPath(); ctx.ellipse(lx, 84, 14, 18, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#5a1e16'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      // 桌面与四点小小的橘黄灯火
+      ctx.strokeStyle = 'rgba(90,62,38,0.45)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(152, 102); ctx.lineTo(360, 102); ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = 'rgba(226,136,38,0.85)';
+        ctx.beginPath(); ctx.ellipse(185 + i * 48, 92, 4.5, 8, 0, 0, 7); ctx.fill();
+      }
+
+      const xs = [72, 164, 256, 348, 440], hs = [1.0, 1.05, 0.96, 0.72, 0.76];
+      const coats = ['#5b4b3c', '#3c4552', '#8a3d34', '#496858', '#33302e'];
       xs.forEach((x, i) => {
-        const s = hs[i], y = 120 + (1 - s) * 90;
-        ctx.beginPath(); ctx.arc(x, y, 26 * s, 0, 7); ctx.stroke();
-        if (i < 4) { ctx.beginPath(); ctx.arc(x - 9 * s, y - 4, 3, 0, 7); ctx.arc(x + 9 * s, y - 4, 3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x, y + 6, 10 * s, 0.2, 2.9); ctx.stroke(); }
-        ctx.beginPath(); ctx.moveTo(x, y + 26 * s); ctx.lineTo(x, y + 110 * s); ctx.moveTo(x - 30 * s, y + 60 * s); ctx.lineTo(x + 30 * s, y + 60 * s);
-        ctx.moveTo(x, y + 110 * s); ctx.lineTo(x - 22 * s, y + 160 * s); ctx.moveTo(x, y + 110 * s); ctx.lineTo(x + 22 * s, y + 160 * s); ctx.stroke();
+        const s = hs[i], headY = 148 + (1 - s) * 62, r = 22 * s;
+        // 蜡笔涂出的衣身（梯形长衫/小袄）
+        ctx.fillStyle = coats[i]; ctx.globalAlpha = i === 4 ? 0.55 : 0.78;
+        ctx.beginPath(); ctx.moveTo(x - 16 * s, headY + r + 2); ctx.lineTo(x + 16 * s, headY + r + 2);
+        ctx.lineTo(x + 26 * s, 276); ctx.lineTo(x - 26 * s, 276); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+        // 歪扭手绘炭笔外框、手臂和双脚
+        ctx.strokeStyle = '#2d2824'; ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(x - 18 * s, headY + r + 18); ctx.lineTo(x - 34 * s, headY + r + 48);
+        ctx.moveTo(x + 18 * s, headY + r + 18); ctx.lineTo(x + 34 * s, headY + r + 48);
+        ctx.moveTo(x - 10 * s, 276); ctx.lineTo(x - 12 * s, 294);
+        ctx.moveTo(x + 10 * s, 276); ctx.lineTo(x + 12 * s, 294);
+        ctx.stroke();
+        // 祖父手里画了一根拐杖
+        if (i === 0) { ctx.strokeStyle = '#5c3c22'; ctx.beginPath(); ctx.moveTo(x - 34, headY + r + 42); ctx.lineTo(x - 38, 294); ctx.stroke(); }
+        // 头部与五官
+        ctx.fillStyle = '#f5ead2'; ctx.beginPath(); ctx.arc(x, headY, r, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#2d2824'; ctx.lineWidth = 3; ctx.stroke();
+        if (i === 2) { ctx.fillStyle = '#2d2824'; ctx.beginPath(); ctx.arc(x, headY - r - 4, 8, 0, 7); ctx.fill(); } // 娘的小发髻
+        if (i < 4) {
+          ctx.fillStyle = '#26211e';
+          ctx.beginPath(); ctx.arc(x - 7 * s, headY - 3, 2.8, 0, 7); ctx.arc(x + 7 * s, headY - 3, 2.8, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, headY + 5, 8 * s, 0.25, 2.9); ctx.stroke();
+          if (i === 0) { ctx.strokeStyle = '#777'; ctx.beginPath(); ctx.moveTo(x - 7, headY + 14); ctx.lineTo(x - 4, headY + 25); ctx.moveTo(x + 7, headY + 14); ctx.lineTo(x + 4, headY + 25); ctx.stroke(); }
+        } else {
+          // 第五个人：孩子用炭笔胡乱绕圈涂成一团雾，没有脸
+          ctx.strokeStyle = 'rgba(24,20,18,0.82)'; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let a = 0; a < 26; a++) {
+            const ang = a * 0.72, rad = (a / 26) * (r * 0.88);
+            const px = x + Math.cos(ang) * rad, py = headY + Math.sin(ang) * rad;
+            if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
       });
-      ctx.fillStyle = '#9b2a1c'; ctx.font = `22px ${FONT_KAI}`; ['爷', '爹', '娘', '安', '？'].forEach((c, i) => ctx.fillText(c, xs[i] - 10, 320));
+      // 红蜡笔写的人名
+      ctx.fillStyle = '#9c261a'; ctx.font = `bold 23px ${FONT_KAI}`; ctx.textAlign = 'center';
+      ['爷', '爹', '娘', '安', '？'].forEach((ch, i) => ctx.fillText(ch, xs[i], 324));
     });
   }
   // 铜镜：照出的是七岁的孩子

@@ -38,7 +38,8 @@ G.UI = (function () {
     speaking = true; const mySeq = ++saySeq;
     const item = queue.shift(); current = item; const { who, text, dur, cb } = item;
     const el = $("subtitle");
-    el.innerHTML = who ? `<span class="who">${who}</span>${text}` : `<span class="narr">${text}</span>`;
+    const tr = s => (G.I18N ? G.I18N.t(s) : s);
+    el.innerHTML = who ? `<span class="who">${tr(who)}</span>${tr(text)}` : `<span class="narr">${tr(text)}</span>`;
     el.classList.add("show");
     // 字幕迅速浮出后立即开口念，念完收起并停止
     await new Promise(r => setTimeout(r, 120 / (G.SPEED || 1)));
@@ -77,21 +78,24 @@ G.UI = (function () {
     narr(text, dur, cb) { add({ who: null, text, dur, cb }); },
     clearSay() { interruptCurrent(false); },
     toast(text) {
-      const el = $('toast'); el.innerHTML = text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+      const el = $('toast'); el.innerHTML = G.I18N ? G.I18N.html(text) : text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     },
     // 静音的小提示，写在左上角目标下面（不配音）
     tip(text, who) {
       const el = $('objTip'); if (!el) return;
       if (!text) { el.classList.remove('show'); return; }
-      el.innerHTML = (who ? `<span class="who">${who}</span>` : '') + text;
+      const tr = s => (G.I18N ? G.I18N.t(s) : s);
+      const whoClean = who ? who.replace(/[：:]$/, '') : '';
+      const whoDisp = whoClean ? (tr(whoClean) + (G.I18N && G.I18N.isEn ? ': ' : '：')) : '';
+      el.innerHTML = (whoDisp ? `<span class="who">${whoDisp}</span>` : '') + tr(text);
       el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     },
     objective(text) {
-      const el = $('objective'); $('objText').textContent = text; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+      const el = $('objective'); $('objText').textContent = G.I18N ? G.I18N.t(text) : text; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     },
-    prompt(text) { const el = $('prompt'); if (text) { el.innerHTML = text; el.classList.add('show'); } else el.classList.remove('show'); },
+    prompt(text) { const el = $('prompt'); if (text) { el.innerHTML = G.I18N ? G.I18N.html(text) : text; el.classList.add('show'); } else el.classList.remove('show'); },
     openPanel(html, cls, onClose) {
-      $('panelBody').innerHTML = html; $('panel').className = 'panel ' + (cls || ''); panelOpen = true; onPanelClose = onClose || null;
+      $('panelBody').innerHTML = G.I18N ? G.I18N.html(html) : html; $('panel').className = 'panel ' + (cls || ''); panelOpen = true; onPanelClose = onClose || null;
       if (document.pointerLockElement) document.exitPointerLock();
       $('crosshair').style.opacity = 0; G.UI.prompt(null);
     },
@@ -106,7 +110,8 @@ G.UI = (function () {
       return new Promise(r => setTimeout(r, ms));
     },
     async daycard(title, sub, ms = 2600) { ms = ms / (G.SPEED || 1);
-      const el = $('daycard'); el.innerHTML = `<div class="t">${title}</div><div class="s">${sub || ''}</div>`;
+      const tr = s => (G.I18N ? G.I18N.t(s) : s);
+      const el = $('daycard'); el.innerHTML = `<div class="t">${tr(title)}</div><div class="s">${sub ? tr(sub) : ''}</div>`;
       el.classList.add('show'); await new Promise(r => setTimeout(r, ms)); el.classList.remove('show');
       await new Promise(r => setTimeout(r, 900 / (G.SPEED || 1)));
     },

@@ -38,7 +38,7 @@ G.Cine = (function () {
 
   // ---------- 字幕、黑屏、片名 ----------
   async function cap(text, hold = 3200, cls = '') {
-    const el = $("cineCap"); el.className = "cineCap " + cls; el.innerHTML = text;
+    const el = $("cineCap"); el.className = "cineCap " + cls; el.innerHTML = G.I18N ? G.I18N.t(text) : text;
     void el.offsetWidth; el.classList.add("show");
     await wait(650);   // 字幕先浮出来，再开口念
     const vd = G.Audio.voice ? await G.Audio.voice(text) : 0; if (vd) hold = Math.max(hold, vd + 300); // 念完再换下一句
@@ -48,7 +48,8 @@ G.Cine = (function () {
   async function caps(list) { for (const [t, h, c] of list) await cap(t, h, c); }
   const black = (v, ms = 1200) => { const el = $('cineBlack'); el.style.transition = `opacity ${ms / sp()}ms ease`; el.style.opacity = v ? 1 : 0; return wait(ms); };
   async function title(text, sub) {
-    const el = $('cineTitle'); el.innerHTML = `<div class="t">${text}</div>${sub ? `<div class="s">${sub}</div>` : ''}`;
+    const tr = s => (G.I18N ? G.I18N.t(s) : s);
+    const el = $('cineTitle'); el.innerHTML = `<div class="t">${tr(text)}</div>${sub ? `<div class="s">${tr(sub)}</div>` : ''}`;
     void el.offsetWidth; el.classList.add('show'); G.Audio.bell && G.Audio.bell(0.9);
     await wait(4200); el.classList.remove('show'); await wait(1400);
   }
@@ -106,14 +107,13 @@ G.Cine = (function () {
       await cap('腊月。<br>山坳里的沈家村。', 2600, 'big');
       // 天井，仰望北斗
       const yard = move({ p0: [0.4, 1.2, 8.2], p1: [0.2, 1.6, 7.2], l0: [0, 6, 2], l1: [0, 12, -1], dur: 13000, fov0: 58, fov1: 54 });
-      await black(false, 2200);
-      await Promise.all([yard, caps([['老辈人说，北斗主死。', 2600], ['人的寿数，都记在北斗星上。', 3000]])]);
+      await all([yard, (async () => { await black(false, 2200); await caps([['老辈人说，北斗主死。', 2600], ['人的寿数，都记在北斗星上。', 3000]]); })()]);
       // 穿过正门，走进前堂
       const walkIn = move({ p0: [0, 1.5, 5.6], p1: [0, 1.35, 0.4], l0: [0, 1.5, -1], l1: [0, 1.25, -3.0], dur: 12000, fov0: 55, fov1: 46 });
-      await Promise.all([walkIn, caps([['沈家祠堂里，为家里每一个人，点一盏命灯。', 3200], ['一人一盏。人在灯在。', 2800]])]);
+      await all([walkIn, caps([['沈家祠堂里，为家里每一个人，点一盏命灯。', 3200], ['一人一盏。人在灯在。', 2800]])]);
       // 沿着四盏命灯慢慢移过去
       const lamps = move({ p0: [-1.05, 1.32, -2.05], p1: [1.05, 1.3, -2.05], l0: [-0.8, 1.25, -2.6], l1: [0.8, 1.25, -2.6], dur: 11000, fov0: 40, fov1: 38, shake: 0.5 });
-      await Promise.all([lamps, caps([['诚心的人，能把自己的寿，借给至亲。', 3600], ['祖父常说：灯芯一寸不少，都有去处。', 3600]])]);
+      await all([lamps, caps([['诚心的人，能把自己的寿，借给至亲。', 3600], ['祖父常说：灯芯一寸不少，都有去处。', 3600]])]);
       // 子时：一只小手，一只大手
       await black(true, 900);
       R.flameLean = 0; A.setMood({ music: 'qin', wind: 0.15 });
@@ -129,7 +129,7 @@ G.Cine = (function () {
         await b.moveTo(2.9, 0.7); b.fade(0);
         await cap('两个人，谁也没有看见谁。', 2600);
       })();
-      await Promise.all([watch, hands]);
+      await all([watch, hands]);
       // 镜头转向后堂的布帘：帘子底下，一盏灯悄悄亮了
       const gap = R.gap; const g0 = gap.material.opacity;
       await move({ p0: [1.6, 1.25, -0.6], p1: [0.2, 1.1, -1.0], l0: [-3.1, 1.2, -1.2], l1: [-2.15, 0.5, -3.3], dur: 6500, fov0: 48, fov1: 40, shake: 0.5,

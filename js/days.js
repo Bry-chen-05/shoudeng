@@ -52,6 +52,16 @@ G.LIGHT = {
     const body = k === 'flat' ? `${top} M${x0},${y0 + 5} L${x0},76 L${x0 + w},76 L${x0 + w},${y0 + 5}` : `${top} L${x0 + w},76 L${x0},76 Z`;
     return `<svg class="shape" viewBox="0 0 30 80" width="30" height="80"><path d="${body}" fill="#1a0c07" stroke="#c9a45c" stroke-width="1"/><rect x="${x0 - 3}" y="74" width="${w + 6}" height="5" fill="#1a0c07" stroke="#c9a45c" stroke-width="1"/></svg><span>${name}</span>`;
   }
+  // 第 3 天祭品卡片：手绘风金线中式祭品图标
+  function offerTile(name) {
+    const ic = {
+      '糖瓜': `<svg class="offer-svg" viewBox="0 0 48 48" width="44" height="44"><ellipse cx="24" cy="34" rx="15" ry="6" fill="none" stroke="#d8b268" stroke-width="1.6"/><circle cx="24" cy="23" r="10" fill="rgba(220,175,90,0.16)" stroke="#e6c37a" stroke-width="1.6"/><path d="M18,16 Q21,23 18,30 M24,13 L24,33 M30,16 Q27,23 30,30" fill="none" stroke="#c9a258" stroke-width="1.2"/></svg>`,
+      '清水': `<svg class="offer-svg" viewBox="0 0 48 48" width="44" height="44"><path d="M12,18 L15,35 Q24,39 33,35 L36,18 Z" fill="rgba(160,205,220,0.14)" stroke="#e6c37a" stroke-width="1.6"/><ellipse cx="24" cy="18" rx="12" ry="4" fill="rgba(180,225,240,0.22)" stroke="#e6c37a" stroke-width="1.4"/><path d="M17,22 Q24,25 31,22" fill="none" stroke="#a8d2df" stroke-width="1.2"/></svg>`,
+      '香': `<svg class="offer-svg" viewBox="0 0 48 48" width="44" height="44"><path d="M15,34 Q24,40 33,34 L31,28 L17,28 Z" fill="none" stroke="#d8b268" stroke-width="1.5"/><line x1="20" y1="28" x2="18" y2="12" stroke="#e6c37a" stroke-width="1.7"/><line x1="24" y1="28" x2="24" y2="10" stroke="#e6c37a" stroke-width="1.7"/><line x1="28" y1="28" x2="30" y2="12" stroke="#e6c37a" stroke-width="1.7"/><path d="M24,8 Q21,4 25,2" fill="none" stroke="#f0d9a6" stroke-width="1.2" opacity="0.8"/></svg>`,
+      '灯油': `<svg class="offer-svg" viewBox="0 0 48 48" width="44" height="44"><path d="M16,36 L32,36 L29,22 Q24,18 19,22 Z" fill="rgba(218,150,58,0.18)" stroke="#e6c37a" stroke-width="1.6"/><path d="M20,20 L20,14 L28,14 L28,20" fill="none" stroke="#d8b268" stroke-width="1.5"/><path d="M24,12 Q28,8 24,4 Q20,8 24,12 Z" fill="#ffb84d"/></svg>`,
+    }[name] || '';
+    return `${ic}<span>${name}</span>`;
+  }
   function solveTablets(R) { R.tablets.forEach(tb => { tb.slot = TAB_TARGET.indexOf(tb.name); }); R.overturned.position.copy(R.tabletSlots[0]); }
   // 窗外的弟弟：出现、说话、记线索
   function boyWindow(lines, clueId) {
@@ -147,7 +157,7 @@ G.LIGHT = {
           if (b) b.onclick = () => {
             c.S.signed = true; c.S.recorded = 1; c.A.paper(); c.step('drawer');
             document.querySelectorAll('.reg .val').forEach((td, i) => setTimeout(() => { td.innerHTML = `<span class="ink fresh">${c.fmt(c.day.lamps[i])}</span>`; c.A.tick(); }, 250 + i * 380));
-            setTimeout(() => { const s = document.querySelector('.sig'); if (s) s.innerHTML = '守祠人　<span class="ink kai fresh write">阿平</span>'; b.remove(); }, 1900);
+            setTimeout(() => { const s = document.querySelector('.sig'); if (s) s.innerHTML = c.trHtml('守祠人　<span class="ink kai fresh write">阿平</span>'); b.remove(); }, 1900);
             setTimeout(() => { c.g('阿平……嗯，字写得不赖。'); c.g('去西厢给我取一把香烛来。钥匙锁在供桌的抽屉里。'); c.g('那把铜字锁是我设的。数儿么……就在灯上。'); }, 2600);
           };
         } },
@@ -219,7 +229,7 @@ G.LIGHT = {
         three: { t: '只有三条的规矩', d: '名册前面写着：“祠堂规矩只有三条。”可门口的木板上，写着五条。' },
       },
       registry: c => '<p class="center"><button class="act ghost" id="regFront">往前翻几页</button></p>',
-      registryMount(c) { const b = document.getElementById('regFront'); if (b) b.onclick = () => { b.outerHTML = '<p class="note">前面几页是祖父的字：“祠堂规矩只有三条：一灯一主，灯前不呼名，子时不回首。”——可门口的木板上，写着五条。</p>'; c.clue('three'); }; },
+      registryMount(c) { const b = document.getElementById('regFront'); if (b) b.onclick = () => { b.outerHTML = c.trHtml('<p class="note">前面几页是祖父的字：“祠堂规矩只有三条：一灯一主，灯前不呼名，子时不回首。”——可门口的木板上，写着五条。</p>'); c.clue('three'); }; },
       h: {
         cabinet: { p: c => c.S.step === 'cabinet' ? '开锁 · 香烛柜' : null, use(c) {
           c.lockPanel({ title: '香烛柜', desc: '柜门上一把两轮的铜锁，锁面上刻着四个字。', plate: '一 夜 所 失', labels: ['寸', '分'], code: '19', onOk() {
@@ -271,11 +281,11 @@ G.LIGHT = {
         short: { t: '灯芯去了哪儿', d: '两夜下来，四盏灯一共少了四寸三分。人过一夜，灯短一分，四盏灯两夜自己烧掉八分；剩下的三寸五分，没有接到这四盏灯上。灯芯一寸不少，都有去处——那它们去了哪儿？' },
       },
       registry: c => '<p class="center"><button class="act ghost" id="regCmp">把三天的数放在一起看</button></p>',
-      registryMount(c) { const b = document.getElementById('regCmp'); if (b) b.onclick = () => { b.outerHTML = '<p class="note">廿一到廿三，四盏灯一共少了四寸三分。祖父的灯没人动，一夜正好少一分——人过一夜，灯短一分；四盏灯两夜自己烧掉八分。剩下的三寸五分，没有接到这四盏灯里的任何一盏上。</p>'; c.clue('short'); }; },
+      registryMount(c) { const b = document.getElementById('regCmp'); if (b) b.onclick = () => { b.outerHTML = c.trHtml('<p class="note">廿一到廿三，四盏灯一共少了四寸三分。祖父的灯没人动，一夜正好少一分——人过一夜，灯短一分；四盏灯两夜自己烧掉八分。剩下的三寸五分，没有接到这四盏灯里的任何一盏上。</p>'); c.clue('short'); }; },
       h: {
         offerList: { p: () => '看看 · 墙上的祭单', use: c => c.notePanel('祭单', '<p class="kai big2">甜嘴先，净水次，<br>香引路，油续命。</p>') },
         offerTable: { p: c => c.S.step === 'offer' ? '摆祭品 · 供台' : null, use(c) {
-          c.orderPanel({ title: '摆祭品', desc: '供台上四个位置，从左到右。', start: ['香', '灯油', '糖瓜', '清水'], target: ['糖瓜', '清水', '香', '灯油'], onOk: () => offerDone(c) });
+          c.orderPanel({ title: '摆祭品', desc: '供台上四个位置，从左到右（对照墙上祭单）。', start: ['香', '灯油', '糖瓜', '清水'], target: ['糖瓜', '清水', '香', '灯油'], render: offerTile, onOk: () => offerDone(c) });
         } },
         bowl: { p: () => '看看 · 牌位前的小碗', use(c) {
           c.W.show('note2', false);
@@ -339,7 +349,7 @@ G.LIGHT = {
           if (c.S.flags.swept) {
             c.notePanel('弟弟藏的东西', `<img class="pic" src="${G.Tex.kidDrawing().toDataURL()}"><p>弟弟画的全家福：爷、爹、娘、安……第五个人，没有脸。</p><p class="center"><button class="act ghost" id="scis">再看看那把剪刀</button></p>`);
             c.clue('drawing');
-            document.getElementById('scis').onclick = e => { e.target.outerHTML = '<p class="note">剪刀柄上，刻着一个“安”字。</p>'; c.clue('anScissors'); };
+            document.getElementById('scis').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">剪刀柄上，刻着一个“安”字。</p>'); c.clue('anScissors'); };
             return;
           }
           c.narr('（供桌底下黑乎乎的。灰里有一个小小的手印——比弟弟的还小。）', 4000); c.clue('print');
@@ -354,7 +364,7 @@ G.LIGHT = {
               c.narr('（一只碗摔在地上。母亲一句话也没说。）', 3500);
             }
           });
-          document.getElementById('flip').onclick = e => { e.target.outerHTML = '<p class="note">背面写着一行小字：长孙平，七岁。</p>'; c.clue('back'); };
+          document.getElementById('flip').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">背面写着一行小字：长孙平，七岁。</p>'); c.clue('back'); };
         } },
         window: { p: () => '听 · 窗外雾里的声音', use(c) { c.narr('（雾里，远远传来一声小孩的笑。你以为是井里——不对，是从后堂那边。）', 4500); c.clue('laugh'); } },
       },
@@ -391,7 +401,7 @@ G.LIGHT = {
         script: { t: '换了的笔迹', d: '名册上，从今天起，四盏灯的数字都是你记的。前几页祖父的字旁边，有人用孩子的笔迹描过一遍。' },
       },
       registry: () => '<p class="center"><button class="act ghost" id="regHand">看看前几页的字</button></p>',
-      registryMount(c) { const b = document.getElementById('regHand'); if (b) b.onclick = () => { b.outerHTML = '<p class="note">祖父的字旁边，有人用孩子的笔迹，一笔一笔描过一遍。那笔迹，和你的一样。</p>'; c.clue('script'); }; },
+      registryMount(c) { const b = document.getElementById('regHand'); if (b) b.onclick = () => { b.outerHTML = c.trHtml('<p class="note">祖父的字旁边，有人用孩子的笔迹，一笔一笔描过一遍。那笔迹，和你的一样。</p>'); c.clue('script'); }; },
       h: {
         chest: { p: c => c.R.chestOpen ? '看看 · 木箱里' : c.S.step === 'chest' ? '开锁 · 祖父的木箱' : null, use(c) {
           if (!c.R.chestOpen) return c.lockPanel({ title: '祖父的木箱', desc: '一把两轮的铜锁。箱盖上刻着几个字。', plate: '四 夜 去 向', labels: ['寸', '分'], code: '75', helper: '病中的祖父', onOk() { c.R.chestOpen = 1; diary(c); } });
@@ -447,7 +457,14 @@ G.LIGHT = {
           c.take('pole'); c.W.set('inner', 1); c.A.paper(); c.narr('（竹竿一挑，帘子卷了上去。）'); c.step('inner');
         } },
         mirror: { p: () => '看看 · 蒙着布的铜镜', use(c) { c.narr('（一面老铜镜，蒙着布。布上有一个小小的手印。）', 3600); c.clue('cloth'); innerSeen(c); } },
-        nicheBack: { p: () => '看看 · 墙里的木匣', use(c) { c.narr('（牌位架背后，一只木匣嵌在墙里，打不开。匣面上刻着北斗七星。）', 4000); c.clue('stars'); innerSeen(c); } },
+        nicheBack: { p: c => c.S.flags.beidouDone ? '看看 · 墙里的木匣' : '拨动 · 北斗七星木匣', use(c) {
+          if (c.S.flags.beidouDone) { c.narr('（牌位架背后，一只木匣嵌在墙里，打不开。匣面上刻着北斗七星。）', 4000); return; }
+          c.beidouPanel(() => {
+            c.S.flags.beidouDone = true;
+            c.notePanel('北斗木匣夹缝', '<p>七星依次亮起，匣缝微微一松，露出一角泛黄的纸边——祖父的字：</p><p class="kai big2">北斗主死，七星借寿……乃老夫虚构。</p><p class="dim">木匣里空无一物，只藏着这句没写完的愧疚。</p>');
+            c.clue('stars'); innerSeen(c);
+          });
+        } },
         tablet: { p: () => '看看 · 牌位前', use(c) { c.narr('（蒲团还是温的。好像刚有人跪过。）'); c.say('父亲（远远的回声）', '列祖列宗，要拿就拿我的，别拿安儿的。', 4000, () => c.clue('father')); } },
         bowl: { p: () => '看看 · 小碗', use(c) { c.narr('（那只小碗又摆上了。碗边还有一点温热的米汤。）', 3500); c.clue('bowlAgain'); } },
         rules: { p: c => c.S.step === 'tear' ? '撕下 · 第二条规矩' : '读 · 门口的规矩', use(c) {
@@ -500,8 +517,15 @@ G.LIGHT = {
         well: { p: c => c.R.slabOpen ? '看看 · 井里' : c.has('rod') ? '用铁钎撬开 · 井口石板' : '听 · 井里的声音', use(c) {
           if (!c.R.slabOpen && !c.has('rod')) return c.narr('（井里有个孩子在唱歌。石板太沉，推不动。）');
           if (!c.R.slabOpen) { c.take('rod'); c.W.set('slab', 1); c.A.clunk(); }
-          c.notePanel('井里', `<p>井壁上，一道一道的划痕。井底的冰上，搁着一只小布鞋。</p><p>鞋里塞着一张纸，孩子歪歪扭扭的字：</p><p class="kai big2">我不想走。</p><p class="dim">那笔画的习惯，和门口的规矩一模一样。</p><p class="center"><button class="act ghost" id="tally">数一数划痕</button></p>`, 'paper', () => { if (c.S.step === 'well') evening(c); });
-          document.getElementById('tally').onclick = e => { e.target.outerHTML = '<p class="note">五道一组，一共十二组。像在记年。</p>'; c.clue('tally'); };
+          const showWellNote = () => {
+            c.notePanel('井里', `<p>井壁上，一道一道的划痕。井底的冰上，搁着一只小布鞋。</p><p>拼完整的旧纸上，是孩子歪歪扭扭的字：</p><p class="kai big2">我不想走。</p><p class="dim">那笔画的习惯，和门口的规矩一模一样。</p><p class="center"><button class="act ghost" id="tally">数一数划痕</button></p>`, 'paper', () => { if (c.S.step === 'well') evening(c); });
+            document.getElementById('tally').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">五道一组，一共十二组。像在记年。</p>'); c.clue('tally'); };
+          };
+          if (!c.S.flags.noteMended) {
+            c.mendNotePanel(() => { c.S.flags.noteMended = true; showWellNote(); });
+            return;
+          }
+          showWellNote();
         } },
         rules: { p: () => '看看 · 被吹翻的木板', use(c) { c.notePanel('木板的背面', '<p>风把木板吹翻了。背面是最早的一版规矩，涂了又改：</p><p class="kai big2" style="opacity:.8">半夜看见家人……<s>别怕</s>……不要跟，不要叫。<br>灯灭之前……<s>不许走</s>……</p><p class="dim">字迹稚嫩，像个孩子写的。</p>'); c.clue('draft'); } },
         offerList: { p: () => '看看 · 墙上的影子', use(c) { c.narr('（后堂的灯光把你的影子投在墙上——那影子比你矮小得多，像个孩子。）', 4200); c.clue('smallShadow'); } },
@@ -542,10 +566,13 @@ G.LIGHT = {
         ask: { t: '你是不是我哥哥', d: '弟弟一个人跑来，问你：“哥哥，你是不是我哥哥？”' },
       },
       registry: () => '<p class="center"><button class="act ghost" id="regOld">往前翻十二年</button></p>',
-      registryMount(c) { const b = document.getElementById('regOld'); if (b) b.onclick = () => { b.outerHTML = '<p class="note">十二年前，腊月廿一那一页的守祠人一栏，签着一个一模一样的名字：<span class="kai">阿平</span>。</p>'; c.clue('sameSign'); }; },
+      registryMount(c) { const b = document.getElementById('regOld'); if (b) b.onclick = () => { b.outerHTML = c.trHtml('<p class="note">十二年前，腊月廿一那一页的守祠人一栏，签着一个一模一样的名字：<span class="kai">阿平</span>。</p>'); c.clue('sameSign'); }; },
       h: {
         tablet: { p: c => c.S.step === 'tablets' ? '重新摆 · 牌位' : null, use(c) {
-          c.orderPanel({ title: '重摆牌位', desc: '从左到右，五个位置。', start: TAB_START.slice(), target: TAB_TARGET, render: tabletTile,
+          const P = c.P, saved = { x: P.pos.x, z: P.pos.z, yaw: P.yaw, pitch: P.pitch, eye: P.eye };
+          c.orderPanel({ title: '重摆牌位（对照背板烟熏印子）', desc: '从左到右五个位置，点两块交换，上方 3D 牌位会实时滑动对准印子。', start: TAB_START.slice(), target: TAB_TARGET, render: tabletTile, dock: true,
+            onOpen() { P.pos.set(-0.4, 0, -3.55); P.eye = 1.42; P.yaw = 0; P.pitch = -0.05; },
+            onClose() { P.pos.set(saved.x, 0, saved.z); P.eye = saved.eye; P.yaw = saved.yaw; P.pitch = saved.pitch; },
             onSwap(cur) { c.R.tablets.forEach(tb => tb.slot = cur.indexOf(tb.name)); c.R.overturned.position.copy(c.R.tabletSlots[cur.indexOf('倒扣的牌位')]); },
             onOk() { solveTablets(c.R); c.A.clunk(); c.W.set('niche', 1); c.narr('（咔哒一声，牌位架正中下方，一块木板弹开了。）', 3500); c.step('niche'); } });
         } },
@@ -600,7 +627,7 @@ G.LIGHT = {
         predict: { t: '撑不到来年', d: '把名册上的数往下推：照这样下去，除夕夜，母亲的灯撑不住。' },
       },
       registry: () => '<p class="center"><button class="act ghost" id="regPred">往下推算</button></p>',
-      registryMount(c) { const b = document.getElementById('regPred'); if (b) b.onclick = () => { b.outerHTML = '<p class="note">母亲的灯：八寸九分、七寸八分、六寸七分、五寸六分、四寸五分、三寸四分——每晚少一寸一分；这几天少剪了，两寸八分、两寸二分、一寸六分，每晚少六分。照这样下去，除夕夜只剩一寸；过不了正月初二。</p>'; c.clue('predict'); }; },
+      registryMount(c) { const b = document.getElementById('regPred'); if (b) b.onclick = () => { b.outerHTML = c.trHtml('<p class="note">母亲的灯：八寸九分、七寸八分、六寸七分、五寸六分、四寸五分、三寸四分——每晚少一寸一分；这几天少剪了，两寸八分、两寸二分、一寸六分，每晚少六分。照这样下去，除夕夜只剩一寸；过不了正月初二。</p>'); c.clue('predict'); }; },
       h: {
         yardLadder: { p: c => !c.has('ladder') && c.S.step === 'ladder' ? '扛起 · 梯子' : null, use(c) { c.W.show('yardLadder', false); c.give('ladder', '梯子'); } },
         hatch: { p: c => c.P.level ? '下去 · 后堂' : c.P.pos.z > -3.45 ? null : c.W.props.ladder.visible ? '爬上 · 阁楼' : c.has('ladder') ? '架好梯子 · 顶棚的方口' : null, use(c) {   // 人得在后堂里（以前隔着门梁就能点）
@@ -700,7 +727,7 @@ G.LIGHT = {
         setTimeout(() => showBoy(c), 6000);
       }
     });
-    document.getElementById('lockBtn').onclick = e => { e.target.outerHTML = '<p class="note">箱底压着一把孩子戴的长命锁，锁上刻着一个“平”字。</p>'; c.clue('lock'); };
+    document.getElementById('lockBtn').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">箱底压着一把孩子戴的长命锁，锁上刻着一个“平”字。</p>'); c.clue('lock'); };
   }
   function innerSeen(c) { if (c.S.step === 'inner') { c.step('tear'); setTimeout(() => c.g('……门口的规矩……第二条……是谁写的……'), 1500); } }
   function eggReady(c) { return c.totalClues() >= c.TOTAL(); }

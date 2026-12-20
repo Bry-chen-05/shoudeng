@@ -802,7 +802,7 @@ G.World = {
     sun.position.set(-1.9, 7.5, 11.5); sun.target.position.set(-1.9, 0, 1.0);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
-    sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.04; root.add(sun); root.add(sun.target);
+    sun.shadow.bias = -0.0025; sun.shadow.normalBias = 0.08; root.add(sun); root.add(sun.target);
     const bounce = new T.PointLight(0xffd6a0, 1.6, 5, 2); bounce.position.set(-1.3, 0.4, 1.2); root.add(bounce);
     const fill = new T.PointLight(0xffc48a, 0.8, 7, 2); fill.position.set(0.5, 3.2, 0.5); root.add(fill);
     const yardFill = new T.PointLight(0xffffff, 0.0, 8, 2); yardFill.position.set(0, 2.5, 6); root.add(yardFill);
@@ -817,7 +817,7 @@ G.World = {
       lampLight.base = p.lamps ?? 2.6; for (const r of flames) if (r.light && r.light !== lampLight) r.base = 0.7 * (p.candles ?? 1);
       refs.atticLight.intensity = p.attic ?? 0.9;
       refs.atticSun.intensity = (p.atticRed || 0) * 2.5; refs.atticGlow.intensity = p.atticRed ? 3.5 : 0; refs.atticWin.material.color.set(p.atticRed ? 0xff7a48 : 0x40342c);
-      if (refs.atticBeam) refs.atticBeam.opacity = p.atticRed ? 0.14 : 0;
+      if (refs.atticBeam) refs.atticBeam.opacity = p.atticRed ? 0.095 : 0;
       refs.slitMat.color.set(p.sun > 0 ? 0xfff0d0 : 0x0c1018); // 门缝的光跟着天色走，夜里是暗的
       refs.shaftBase = p.sun > 0 ? 0.025 + 0.04 * Math.min(1, p.sun / 5.5) : 0;
     }
@@ -1118,17 +1118,17 @@ G.World = {
         backZ = refs.tabletSlots[0].z - 0.075;   // 紧贴牌位背后：印子就在每块牌位身后，不会因为远近错开
         const W2 = 2.5, H2 = 0.9, cx = -0.4, by = 1.0, cv = document.createElement('canvas'); cv.width = 1250; cv.height = 450; const g = cv.getContext('2d'); const ppm = 500;
         // 熏黑：下浅上深，烛火正上方最黑，带点斑驳
-        const WOOD = 'rgb(178,126,80)';
-        g.fillStyle = WOOD; g.fillRect(0, 0, cv.width, cv.height);                       // 原本的木色
-        const gr = g.createLinearGradient(0, cv.height, 0, 0); gr.addColorStop(0, 'rgba(22,14,9,0.86)'); gr.addColorStop(0.5, 'rgba(14,9,6,0.95)'); gr.addColorStop(1, 'rgba(8,5,4,0.98)');
+        const WOOD = 'rgb(154,118,80)';
+        g.fillStyle = WOOD; g.fillRect(0, 0, cv.width, cv.height);                       // 原本的老旧木色
+        const gr = g.createLinearGradient(0, cv.height, 0, 0); gr.addColorStop(0, 'rgba(20,13,9,0.88)'); gr.addColorStop(0.5, 'rgba(12,8,6,0.94)'); gr.addColorStop(1, 'rgba(6,4,3,0.97)');
         g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height);                         // 几十年的香火熏黑
         for (let i = 0; i < 260; i++) { const x = Math.random() * cv.width, y = Math.random() * cv.height, r = 8 + Math.random() * 40; g.fillStyle = `rgba(4,3,2,${0.05 + Math.random() * 0.12})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-        // 干净的印子：照“原来的次序”（左起：小的那块、曾祖、高祖、曾祖母、祖母）
+        // 干净的印子：照“原来的次序”（左起：小的那块、曾祖、高祖、曾祖母、祖母），用柔和烟熏边缘更真实
         const ORIG = [['small', 0.10, 0.36], ['round', 0.14, 0.52], ['cloud', 0.159, 0.583], ['flat', 0.125, 0.48], ['round', 0.115, 0.426]];
-        g.filter = 'blur(2px)';
+        g.filter = 'blur(4px)';
         refs.tabletSlots.forEach((sl, i) => {
-          const [k, w, h] = ORIG[i], px = (sl.x - cx + W2 / 2) * ppm, bw = w * ppm * 1.08, bh = h * ppm * 1.03, top = cv.height - bh;
-          g.fillStyle = 'rgba(178,126,80,0.97)'; g.beginPath();
+          const [k, w, h] = ORIG[i], px = (sl.x - cx + W2 / 2) * ppm, bw = w * ppm * 1.12, bh = h * ppm * 1.04, top = cv.height - bh;
+          g.fillStyle = 'rgba(136,100,66,0.86)'; g.beginPath();
           if (k === 'cloud') { g.moveTo(px - bw / 2, cv.height); g.lineTo(px - bw / 2, top + bw * 0.3); g.quadraticCurveTo(px - bw * 0.33, top - bw * 0.05, px - bw / 6, top + bw * 0.12); g.quadraticCurveTo(px, top - bw * 0.25, px + bw / 6, top + bw * 0.12); g.quadraticCurveTo(px + bw * 0.33, top - bw * 0.05, px + bw / 2, top + bw * 0.3); g.lineTo(px + bw / 2, cv.height); }
           else if (k === 'flat') { const cap = bw * 0.14; g.moveTo(px - bw / 2, cv.height); g.lineTo(px - bw / 2, top + cap * 1.4); g.lineTo(px - bw / 2 - cap, top + cap * 1.4); g.lineTo(px - bw / 2 - cap, top); g.lineTo(px + bw / 2 + cap, top); g.lineTo(px + bw / 2 + cap, top + cap * 1.4); g.lineTo(px + bw / 2, top + cap * 1.4); g.lineTo(px + bw / 2, cv.height); }
           else { g.moveTo(px - bw / 2, cv.height); g.lineTo(px - bw / 2, top + bw / 2); g.arc(px, top + bw / 2, bw / 2, Math.PI, 0); g.lineTo(px + bw / 2, cv.height); }
@@ -1137,7 +1137,7 @@ G.World = {
         });
         g.filter = 'none';
         const sootT = new T.CanvasTexture(cv); sootT.encoding = T.sRGBEncoding; sootT.anisotropy = 4;
-        const soot = plane(W2, H2, std({ map: sootT, roughness: 0.9, emissive: 0x3a2414, emissiveMap: sootT, emissiveIntensity: 0.6 }), cx, by + H2 / 2, backZ, 0); tag(soot, 'sootWall');   // 一块实心的背板；干净的印子自己带一点亮，后堂再暗也看得出
+        const soot = plane(W2, H2, std({ map: sootT, roughness: 0.90, emissive: 0x3e2816, emissiveMap: sootT, emissiveIntensity: 0.44 }), cx, by + H2 / 2, backZ, 0); tag(soot, 'sootWall');
       }
       // 一捆香烛（第 2 天）：柜子里、供桌上都换成 Blender 做的
       if (G.ASSETS.incense_bundle) {

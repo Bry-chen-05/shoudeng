@@ -28,12 +28,13 @@ G.Menu = (function () {
     const act = a.dataset.a;
     if (act === 'resume') closeMenu();
     else if (act === 'restartDay') { closeMenu(false); if (story() && story().restartDay) story().restartDay(); }
+    else if (act === 'lang') { if (G.I18N) G.I18N.toggle(); }
     else if (act === 'settings') { syncSliders(); page('settings'); }
     else if (act === 'keys') page('keys');
     else if (act === 'back') page('main');
     else if (act === 'quit') {
       window.close();   // 桌面版会直接关掉窗口
-      G.Pause.realTimeout(() => { el.querySelector('.s').textContent = '在浏览器里玩时，直接关掉这个标签页就行'; }, 300);
+      G.Pause.realTimeout(() => { el.querySelector('.s').textContent = G.I18N ? G.I18N.t('在浏览器里玩时，直接关掉这个标签页就行') : '在浏览器里玩时，直接关掉这个标签页就行'; }, 300);
     }
   });
 
@@ -44,7 +45,7 @@ G.Menu = (function () {
     el.querySelectorAll('.row').forEach(r => {
       const k = r.dataset.k, n = Math.round(v[k] * 100);
       r.querySelector('input').value = n; r.querySelector('.val').textContent = n;
-      const m = r.querySelector('.mute'); m.classList.toggle('on', n === 0); m.textContent = n === 0 ? '已关' : '关';
+      const m = r.querySelector('.mute'); m.classList.toggle('on', n === 0); m.textContent = G.I18N ? G.I18N.t(n === 0 ? '已关' : '关') : (n === 0 ? '已关' : '关');
     });
   }
   el.querySelectorAll('.row').forEach(r => {

@@ -31,6 +31,7 @@
   <div class="page main">
     <button data-a="resume">继续游戏</button>
     <button data-a="restartDay">重玩当天</button>
+    <button data-a="lang">语言：中文 → EN</button>
     <button data-a="settings">设　置</button>
     <button data-a="keys">操作说明</button>
     <button data-a="quit">退出游戏</button>
@@ -64,6 +65,10 @@
 <div id="daycard"></div>
 
 <div id="title">
+  <div class="title-top-bar">
+    <button id="langToggle" class="title-chip">EN / 中文</button>
+    <button id="aiCraftBtn" class="title-chip">AI 制作说明</button>
+  </div>
   <div class="inner">
     <div class="sub">祠堂十日</div>
     <h1 class="title-art"><span class="ch-shou">寿</span><span class="ch-deng">灯<i class="tflame"></i><i class="tdrip"></i></span></h1>
@@ -95,6 +100,7 @@
 <script src="js/player.js"></script>
 <script src="js/voices.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/days.js"></script>
 <script src="js/story.js"></script>
