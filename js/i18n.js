@@ -3,7 +3,9 @@ window.G = window.G || {};
 G.I18N = (function () {
   const KEY = 'shoudeng.lang';
   const urlLang = new URLSearchParams(location.search).get('lang');
-  let lang = (urlLang === 'en' || urlLang === 'zh') ? urlLang : (localStorage.getItem(KEY) || 'zh');
+  const savedLang = (() => { try { return localStorage.getItem(KEY); } catch (e) { return null; } })();
+  const autoLang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+  let lang = (urlLang === 'en' || urlLang === 'zh') ? urlLang : (savedLang || autoLang);
 
   // 精确词条映射表（涵盖开篇/结局 CG、全 10 天对白旁白、45 条线索、所有机关与 UI）
   const D = {
@@ -79,6 +81,14 @@ G.I18N = (function () {
     '母亲与父亲': 'Mother & Father',
     '「来了？有话就问吧……趁我还说得出话。」': '"You\'re here? Ask what you will... while I still have breath."',
     '「……想问什么，就直说吧。」': '"...If you have a question, speak plainly."',
+    '「……你怎么翻到旧灯台底下了？那是十二年前的老方子，大雪封山，没取回来……别再提了。」': '"...How did you find that under the old lamp stand? It\'s from twelve years ago—blizzard closed the mountain pass, the medicine never came back... say no more."',
+    '「腊月廿九那晚大雪封山，你娘连夜去镇上抓药……药方还没来得及抓，平儿就烧过去了……」': '"On the 29th night, snow sealed the pass. Your mother trekked to town through the blizzard... before the medicine ever arrived, Ping was already gone..."',
+    '「那把长命锁……是平儿满月时我亲手打的。上面刻着一个“平”字，本想着保他平平安安长命百岁……」': '"That longevity locket... I forged it myself for Ping\'s first-month feast, engraved with \'Ping\' so he would live long and safe..."',
+    '「我把那块牌位倒扣着放了十二年……不敢让正面朝外。只要没人念出上面的名字，就好像平儿还活着……」': '"I kept that tablet face-down for twelve years... couldn\'t bear to see its front. As long as no one spoke the name on it, it felt like Ping was still here..."',
+    '「沈德咳血了？……胡说，他只是冬夜着凉。你别在安儿面前乱讲！」': '"Shen De coughing blood?... Nonsense, just a winter chill. Don\'t speak a word of this in front of An!"',
+    '「沈德瞒着全家咳了半年血。安儿撞见了，傻孩子以为照着北斗借寿剪自己的灯芯就能救爹……」': '"Shen De hid coughing blood for half a year. Little An saw it—the foolish boy thought cutting his own wick by the Big Dipper tale could save his father..."',
+    '「她手背上那些灯油烫伤，攒了整整十二年。每天夜里偷偷剪下一寸灯芯接给你，从来没跟谁喊过一句疼……」': '"Those oil burns on her hands took twelve years to accumulate. Every single night she cut an inch of her own wick for you and never uttered a single complaint..."',
+    '药方': 'Prescription', '手帕': 'Handkerchief', '烫伤': 'Oil Burns',
     '「阿平？……不过是给你起的一个顺口名字。守祠的人，不问来处，管好供桌上的灯便是。」': '"A-Ping?... Just a plain name I gave you. A hall-keeper asks no questions of his past—just tend the four lamps."',
     '「……咳……你的手怎么这么凉……别问了，别往镜子里看，替爷爷守着灯就好……」': '"...*cough*... Why are your hands so ice-cold?... Ask no more. Don\'t look in the mirror—just watch the lamps for me..."',
     '「阿平……你就是沈平，是爷爷十二年前没留住的长孙。那年除夕你发着高烧，爷爷接受不了，才点了第五盏灯把你留下来……」': '"A-Ping... you ARE Shen Ping, the eldest grandson I couldn\'t save twelve years ago. You burned with fever that New Year\'s Eve. I couldn\'t bear to let go, so I lit the fifth lamp to keep you here..."',
@@ -907,10 +917,10 @@ G.I18N = (function () {
     if (lang !== 'en' || typeof str !== 'string' || !str) return str;
     let out = str;
     for (const [k, v] of HTML_REPL) { if (out.includes(k)) out = out.split(k).join(v); }
-    // 翻译标签内纯中文文本节点
-    out = out.replace(/>([^<>]+)</g, (_, inner) => {
+    // 翻译标签内及首尾纯中文文本节点
+    out = out.replace(/(^|>)([^<>]+)(<|$)/g, (_, pre, inner, post) => {
       const trimmed = inner.trim();
-      if (!trimmed) return `>${inner}<`;
+      if (!trimmed) return `${pre}${inner}${post}`;
       let rep = t(trimmed);
       if (rep === trimmed) {
         // 替换常见人名/日期/第N天
@@ -924,7 +934,7 @@ G.I18N = (function () {
         // 单独的中文寸分数值
         if (/^[〇一二三四五六七八九十]+寸([一二三四五六七八九]分)?$|^[一二三四五六七八九]分$/.test(trimmed)) rep = cnLenToEn(trimmed);
       }
-      return `>${inner.replace(trimmed, rep)}<`;
+      return `${pre}${inner.replace(trimmed, rep)}${post}`;
     });
     return out;
   }
@@ -956,6 +966,7 @@ G.I18N = (function () {
     const btnMap = {
       resume: ['继续游戏', 'Resume'],
       restartDay: ['重玩当天', 'Restart Day'],
+      chapters: ['章节快览', 'Chapter Select'],
       lang: ['语言：中文 → EN', 'Language: EN → 中文'],
       settings: ['设　置', 'Settings'],
       keys: ['操作说明', 'Controls'],
@@ -965,6 +976,30 @@ G.I18N = (function () {
     document.querySelectorAll('#pause button[data-a]').forEach(b => {
       const m = btnMap[b.dataset.a]; if (m) b.textContent = en ? m[1] : m[0];
     });
+    const chapMap = {
+      1: ['第 1 天 · 前堂与祠规', 'Day 1 · Main Hall & Rules'],
+      3: ['第 3 天 · 后堂摆祭品', 'Day 3 · Altar Offerings'],
+      6: ['第 6 天 · 北斗七星木匣', 'Day 6 · Big Dipper Box'],
+      7: ['第 7 天 · 天井碎纸拼图', 'Day 7 · Courtyard Well'],
+      8: ['第 8 天 · 3D 烟熏牌位', 'Day 8 · 3D Soot Tablets'],
+      9: ['第 9 天 · 梁上阁楼', 'Day 9 · Rafter Attic'],
+      10: ['第 10 天 · 除夕终章', 'Day 10 · New Year\'s Finale'],
+    };
+    document.querySelectorAll('#pause button[data-day]').forEach(b => {
+      const m = chapMap[b.dataset.day]; if (m) b.textContent = en ? m[1] : m[0];
+    });
+    const keyRows = [
+      ['W A S D', en ? 'Move' : '移动'],
+      [en ? 'Mouse' : '鼠标', en ? 'Look' : '转头'],
+      [en ? 'E / Click' : 'E ／ 左键', en ? 'Interact' : '互动'],
+      ['Shift', en ? 'Sprint' : '快走'],
+      ['J', en ? 'Journal (Clues & Q&A)' : '笔记本（线索与追问）'],
+      [en ? 'Space' : '空格', en ? 'Pause / Resume' : '暂停 ／ 继续'],
+      [en ? 'Hold Tab' : '按住 Tab', en ? 'Skip Cutscene (2s)' : '跳过剧情（两秒）'],
+      ['F11', en ? 'Fullscreen (Desktop)' : '全屏（桌面版）'],
+    ];
+    const kt = document.querySelector('#pause table.keys');
+    if (kt) kt.innerHTML = keyRows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
     const volMap = { master: ['总音量', 'Master'], music: ['背景音乐', 'Music'], voice: ['台词配音', 'Voice'], sfx: ['音　效', 'SFX'] };
     document.querySelectorAll('#pause .row').forEach(r => {
       const m = volMap[r.dataset.k]; if (m) r.querySelector('.lab').textContent = en ? m[1] : m[0];

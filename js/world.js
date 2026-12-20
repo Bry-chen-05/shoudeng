@@ -168,6 +168,9 @@ G.World = {
       sp.position.set(gx, -0.14 + Math.abs(gx) * 0.08, 0.042); sp.scale.set(0.095, 0.14, 1); hallMirror.add(sp);
       return { sp, ph: i * 1.7 + 0.5 };
     });
+    // 镜面上极淡的幽雾（主角是鬼，铜镜里永远只有晃动的烛火与一片冷雾，照不出清晰人影）
+    const hmMist = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xbcd4dc, transparent: true, opacity: 0.11, depthWrite: false }));
+    hmMist.position.set(0, 0.02, 0.046); hmMist.scale.set(0.46, 0.46, 1); hallMirror.add(hmMist);
     updaters.push((t) => {
       const col = refs.flameBlue ? 0x4ca8ff : 0xffa652;
       for (const g of hmGlows) {
@@ -176,6 +179,11 @@ G.World = {
         g.sp.material.opacity = (refs.flameBlue ? 0.28 : 0.20) * f;
         g.sp.scale.set(0.09 * f, 0.135 * f, 1);
       }
+      hmMist.position.x = Math.sin(t * 0.42) * 0.032;
+      hmMist.position.y = 0.02 + Math.cos(t * 0.31) * 0.022;
+      hmMist.material.opacity = (refs.flameBlue ? 0.18 : 0.105) + Math.sin(t * 0.65) * 0.032;
+      const ms = 0.44 + Math.sin(t * 0.48) * 0.04;
+      hmMist.scale.set(ms, ms * 1.05, 1);
     });
     tag(hallMirror, 'hallMirror');
     const plaqueG = group(0, 3.45, -D + 0.05);
@@ -941,6 +949,30 @@ G.World = {
       for (let i = 0; i < N; i++) { let y = p.getY(i) + Math.sin(t * 0.3 + seeds[i]) * 0.0015 - 0.0005; if (y < 0) y = 2.4; p.setY(i, y); }
       p.needsUpdate = true;
     });
+    // 烛火星尘（前堂供桌与后堂香炉上方缓缓升起的极细暖光微粒，暗处也可见，提升层次感）
+    const EN = 88, epos = new Float32Array(EN * 3), eseed = new Float32Array(EN);
+    for (let i = 0; i < EN; i++) {
+      const rear = i >= 56;
+      epos[i * 3] = rear ? (-0.4 + (Math.random() - 0.5) * 2.4) : ((Math.random() - 0.5) * 3.4);
+      epos[i * 3 + 1] = 0.95 + Math.random() * 2.3;
+      epos[i * 3 + 2] = rear ? (-5.5 + (Math.random() - 0.5) * 2.2) : (-2.55 + (Math.random() - 0.5) * 2.4);
+      eseed[i] = Math.random() * 100;
+    }
+    const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.BufferAttribute(epos, 3));
+    const emberMat = new T.PointsMaterial({ map: glowTex, size: 0.024, color: 0xffc672, transparent: true, opacity: 0.34, depthWrite: false, blending: T.AdditiveBlending });
+    const embers = new T.Points(eg, emberMat); root.add(embers); refs.embers = embers;
+    updaters.push((t, dt) => {
+      const p = eg.attributes.position;
+      emberMat.color.setHex(refs.flameBlue ? 0x6ec0ff : 0xffc672);
+      emberMat.opacity = refs.flameBlue ? 0.42 : 0.32;
+      for (let i = 0; i < EN; i++) {
+        let y = p.getY(i) + dt * (0.065 + (i % 4) * 0.015);
+        if (y > 3.35) y = 0.92;
+        p.setY(i, y);
+        p.setX(i, p.getX(i) + Math.sin(t * 0.55 + eseed[i]) * dt * 0.025);
+      }
+      p.needsUpdate = true;
+    });
     // 雪花（第 5、6 天）
     const SN = 500, spos = new Float32Array(SN * 3);
     for (let i = 0; i < SN; i++) { spos[i * 3] = (Math.random() - 0.5) * 7; spos[i * 3 + 1] = Math.random() * 6; spos[i * 3 + 2] = 3.6 + Math.random() * 5; }
@@ -1273,7 +1305,7 @@ G.World = {
         case 'niche': refs.nicheOpen = v; props.fifthLamp.visible = !!v; refs.nicheGlow.intensity = v ? 1.2 : 0; break;
         case 'nicheGlow': refs.nicheGlow.intensity = v; break;
         case 'ladder': props.ladder.visible = !!v; props.yardLadder.visible = !v; break;
-        case 'snow': props.snow.visible = !!v; snowfall.visible = v === 'fall'; break;
+        case 'snow': props.snow.visible = !!v; refs.snowGround = !!v; snowfall.visible = v === 'fall'; break;
         case 'mirrorChild': if (v) { refs.mirrorFace.material.map = refs.mirrorChild; refs.mirrorFace.material.needsUpdate = true; } break;
         case 'grandpa': refs.grandpa.mode = v; break;
         case 'dinner': props.dinner.visible = !!v; refs.dinnerCol.off = !v; break;

@@ -80,7 +80,7 @@ G.Story = function (world, player, camera) {
         const i = +b.dataset.i;
         if (sel === null) { sel = i; A.tick(); }
         else if (sel === i) { sel = null; A.tick(); }
-        else { [cur[sel], cur[i]] = [cur[i], cur[sel]]; sel = null; (A.slide || A.tick)(); if (o.onSwap) o.onSwap(cur); }
+        else { [cur[sel], cur[i]] = [cur[i], cur[sel]]; sel = null; const pan = -0.6 + (i / Math.max(1, cur.length - 1)) * 1.2; (A.slide || A.tick)(pan); if (o.onSwap) o.onSwap(cur); }
         draw();
         if (cur.join('|') === o.target.join('|')) {
           solved = true;
@@ -191,14 +191,36 @@ G.Story = function (world, player, camera) {
       <div id="mendGrid" class="mend-grid"></div>`, 'paper');
     draw();
   }
-  // 东厢自由追问祖父（本地零 Key 语义推理对话，根据天数动态决定祖父的隐瞒/动摇程度）
+  // 东厢自由追问祖父（本地零 Key 语义推理对话，结合天数、灯芯余量与已发现线索动态回应）
   function askGrandpaPanel() {
     const d = day(); if (!d || d.n >= 10) return;
-    const n = d.n, wick = fmt(d.lamps[0]);
+    const n = d.n, wick = fmt(d.lamps[0]), en = G.I18N && G.I18N.isEn;
     const stateTxt = n < 5 ? '尚能撑坐（守口如瓶）' : n < 8 ? '卧病咳喘（言语动摇）' : '灯芯将尽（不再隐瞒）';
+    const guardPct = Math.max(8, Math.min(95, Math.round((d.lamps[0] - 0.5) / 1.0 * 82 + 10)));
+    const hasClue = (cid) => Object.keys(S.clues).some(k => k.endsWith(':' + cid));
     const reply = (qRaw) => {
       const q = (qRaw || '').toLowerCase().trim();
       if (!q) return '「……想问什么，就直说吧。」';
+      // 线索触发专属质询回应
+      if (/药方|高热|未取|rx|prescription|fever|medicine/.test(q) && hasClue('rx')) {
+        return n <= 5
+          ? '「……你怎么翻到旧灯台底下了？那是十二年前的老方子，大雪封山，没取回来……别再提了。」'
+          : '「腊月廿九那晚大雪封山，你娘连夜去镇上抓药……药方还没来得及抓，平儿就烧过去了……」';
+      }
+      if (/长命锁|locket|charm/.test(q) && hasClue('lock')) {
+        return '「那把长命锁……是平儿满月时我亲手打的。上面刻着一个“平”字，本想着保他平平安安长命百岁……」';
+      }
+      if (/倒扣|牌位|沈平之位|reversed|tablet/.test(q) && hasClue('reversed')) {
+        return '「我把那块牌位倒扣着放了十二年……不敢让正面朝外。只要没人念出上面的名字，就好像平儿还活着……」';
+      }
+      if (/手帕|咳血|blood|handkerchief/.test(q) && hasClue('blood')) {
+        return n <= 5
+          ? '「沈德咳血了？……胡说，他只是冬夜着凉。你别在安儿面前乱讲！」'
+          : '「沈德瞒着全家咳了半年血。安儿撞见了，傻孩子以为照着北斗借寿剪自己的灯芯就能救爹……」';
+      }
+      if (/烫伤|棉袄|四千三百八十|burn|coat|4380/.test(q) && (hasClue('burns') || hasClue('coat'))) {
+        return '「她手背上那些灯油烫伤，攒了整整十二年。每天夜里偷偷剪下一寸灯芯接给你，从来没跟谁喊过一句疼……」';
+      }
       if (/平|我|谁|名字|阿平|who|ping|name|am i|ghost|dead|死/.test(q)) {
         if (n <= 4) return '「阿平？……不过是给你起的一个顺口名字。守祠的人，不问来处，管好供桌上的灯便是。」';
         if (n <= 7) return '「……咳……你的手怎么这么凉……别问了，别往镜子里看，替爷爷守着灯就好……」';
@@ -242,20 +264,30 @@ G.Story = function (world, player, camera) {
         : '「……咳……我记性越来越差了。你问的事，答案都在名册、后堂和阁楼里，自己去看吧……」';
     };
     const pills = ['命灯与灯芯', '北斗借寿', '门口的规矩', '阿平是谁', '后堂与第五盏灯', '母亲与父亲'];
+    const cluePills = [
+      hasClue('rx') ? ['没取的药方', '药方'] : null,
+      hasClue('blood') ? ['带血的手帕', '手帕'] : null,
+      hasClue('burns') ? ['母亲手上的烫伤', '烫伤'] : null,
+      hasClue('lock') ? ['长命锁', '长命锁'] : null,
+      hasClue('reversed') ? ['倒扣的牌位', '倒扣的牌位'] : null,
+    ].filter(Boolean);
+    const guardLab = en ? 'Guardedness' : '祖父戒心';
     UI.openPanel(`<h2>追问祖父</h2>
       <p class="dim small">第 ${n} 天 · 祖父命灯仅剩 <b>${wick}</b> · 当前状态：${stateTxt}</p>
-      <div class="ask-pills">${pills.map(p => `<button class="ask-pill" data-q="${p}">${p}</button>`).join('')}</div>
+      <div class="guard-row"><span>${guardLab}</span><span class="guard-track"><span class="guard-fill" style="width:${guardPct}%"></span></span><span class="dim">${guardPct}%</span></div>
+      <div class="ask-pills">${pills.map(p => `<button class="ask-pill" data-q="${p}">${p}</button>`).join('')}${cluePills.map(([lbl, q]) => `<button class="ask-pill clue-pill" data-q="${q}">◆ ${lbl}</button>`).join('')}</div>
       <div class="ask-row"><input id="askIn" type="text" placeholder="输入你想追问祖父的话（支持中文或英文）..." /><button class="act" id="askGo">追问</button></div>
       <div id="askOut" class="ask-out">「来了？有话就问吧……趁我还说得出话。」</div>`, 'paper');
     const out = document.getElementById('askOut'), inp = document.getElementById('askIn');
     const run = (txt) => {
       A.tick();
+      if (n >= 5 && A.voice) A.voice('……咳。', '祖父');
       const dispQ = G.I18N ? G.I18N.t(txt) : txt;
       const ans = G.I18N ? G.I18N.t(reply(txt)) : reply(txt);
       const qPrefix = G.I18N ? G.I18N.t('你问：') : '你问：';
       out.innerHTML = `<span class="ask-q">${qPrefix}${dispQ}</span><p>${ans}</p>`;
     };
-    document.querySelectorAll('.ask-pill').forEach(b => b.onclick = () => { inp.value = b.textContent; run(b.dataset.q); });
+    document.querySelectorAll('.ask-pill').forEach(b => b.onclick = () => { inp.value = b.textContent.replace(/^◆\s*/, ''); run(b.dataset.q); });
     document.getElementById('askGo').onclick = () => { if (inp.value.trim()) run(inp.value.trim()); };
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && inp.value.trim()) run(inp.value.trim()); });
   }
@@ -274,17 +306,54 @@ G.Story = function (world, player, camera) {
     if (f >= 10) { c++; f = 0; }
     return (c ? CN[c] + '寸' : '') + (f ? CN[f] + '分' : (c ? '' : '〇'));
   };
+  // 宣纸折线图：将四盏命灯的每日余量可视化（直观展现灯芯消长“形状”与母亲命灯的骤降）
+  function wickChartSVG(list) {
+    if (!list || list.length < 2) return '';
+    const en = G.I18N && G.I18N.isEn;
+    const W2 = 380, H2 = 122, padL = 28, padR = 16, padT = 14, padB = 22;
+    const xOf = i => padL + (i / Math.max(1, list.length - 1)) * (W2 - padL - padR);
+    const yOf = v => padT + (1 - Math.max(0, Math.min(10, v)) / 10) * (H2 - padT - padB);
+    const cols = ['#b87a28', '#445d72', '#a82218', '#2f6d4c'];
+    const labs = en ? ['Elder', 'Father', 'Mother', 'An'] : LAMP_NAMES;
+    const grid = [10, 5, 1].map(v => {
+      const y = yOf(v).toFixed(1), danger = v === 1;
+      return `<line x1="${padL}" y1="${y}" x2="${W2 - padR}" y2="${y}" stroke="${danger ? 'rgba(168,34,24,0.45)' : 'rgba(90,65,38,0.18)'}" stroke-dasharray="${danger ? '4 3' : '2 3'}"/>
+        <text x="${padL - 4}" y="${+y + 3}" text-anchor="end" font-size="9" fill="${danger ? '#8e1d14' : '#7a6346'}">${v}</text>`;
+    }).join('');
+    const xTicks = list.map((x, i) => `<text x="${xOf(i).toFixed(1)}" y="${H2 - 6}" text-anchor="middle" font-size="9" fill="#7a6346">D${x.n}</text>`).join('');
+    const series = [0, 1, 2, 3].map(li => {
+      const pts = list.map((x, i) => `${xOf(i).toFixed(1)},${yOf(x.lamps[li]).toFixed(1)}`).join(' ');
+      const last = list[list.length - 1].lamps[li], lx = xOf(list.length - 1).toFixed(1), ly = yOf(last).toFixed(1);
+      return `<polyline fill="none" stroke="${cols[li]}" stroke-width="${li === 2 ? 2.4 : 1.7}" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+        <circle cx="${lx}" cy="${ly}" r="${li === 2 && last <= 2.2 ? 3.8 : 2.8}" fill="${cols[li]}"/>`;
+    }).join('');
+    const legend = labs.map((nm, i) => `<span class="wk-leg"><i style="background:${cols[i]}"></i>${nm}</span>`).join('');
+    return `<div class="wick-chart"><div class="wk-head"><span>${en ? 'Life Lamp Trajectory (cun)' : '命灯消长走势（寸）'}</span><span class="wk-legs">${legend}</span></div>
+      <svg viewBox="0 0 ${W2} ${H2}" class="wk-svg">${grid}${xTicks}${series}</svg></div>`;
+  }
   function measurePanel() {
-    const d = day(), prev = DAYS[S.day - 2];
+    const d = day(), prev = DAYS[S.day - 2], en = G.I18N && G.I18N.isEn;
+    let netLoss = 0;
     const rows = d.lamps.map((v, i) => {
       const pct = Math.max(2, Math.min(100, v * 10));
       const prevTitle = G.I18N ? G.I18N.t('昨日刻度') : '昨日刻度';
       const pMark = prev ? `<span class="m-prev" style="left:${Math.min(100, prev.lamps[i] * 10)}%" title="${prevTitle}"></span>` : '';
+      let deltaHtml = '';
+      if (prev) {
+        const diff = +(v - prev.lamps[i]).toFixed(1);
+        netLoss += (prev.lamps[i] - v);
+        const cls = diff > 0 ? 'up' : diff < -0.15 ? 'down' : 'dim';
+        const sign = diff > 0 ? '+' : '';
+        deltaHtml = `<span class="m-delta ${cls}">${sign}${diff.toFixed(1)}${en ? '' : '寸'}</span>`;
+      }
       return `<tr><td class="nm">${LAMP_NAMES[i]}</td><td class="rel">${LAMP_WHO[i]}</td>
-        <td class="val"><span class="m-bar-wrap"><span class="m-bar ${v <= 2.0 ? 'low' : ''}" style="width:${pct}%"></span>${pMark}</span><span class="ink">${fmt(v)}</span></td></tr>`;
+        <td class="val"><span class="m-bar-wrap"><span class="m-bar ${v <= 2.0 ? 'low' : ''}" style="width:${pct}%"></span>${pMark}</span><span class="ink">${fmt(v)}</span>${deltaHtml}</td></tr>`;
     }).join('');
+    const netSummary = prev ? `<p class="m-sum">${en
+      ? `Net change across 4 lamps last night: <b>-${netLoss.toFixed(1)} cun</b> (natural burn: 0.4 cun)`
+      : `昨夜四盏灯合计净少 <b>${netLoss.toFixed(1)} 寸</b>（四灯自然共烧 0.4 寸）`}</p>` : '';
     A.tick();
-    UI.openPanel(`<h2>量灯 · ${d.date}</h2><table class="reg"><tr><th>名</th><th>分</th><th>灯芯（满十寸${prev ? ' · 竖线为昨日' : ''}）</th></tr>${rows}</table>
+    UI.openPanel(`<h2>量灯 · ${d.date}</h2><table class="reg"><tr><th>名</th><th>分</th><th>灯芯（满十寸${prev ? ' · 竖线为昨日' : ''}）</th></tr>${rows}</table>${netSummary}
       ${d.measureNote ? `<p class="note">${d.measureNote}</p>` : ''}<p class="dim small">数字已记进守祠名册（按 J 随时可查）。</p>`, 'paper', () => { afterMeasure(); });
     S.recorded = S.day; S.measuredToday = true;
   }
@@ -292,11 +361,11 @@ G.Story = function (world, player, camera) {
   function registryPanel() {
     A.paper(); const d = day();
     const head = '<tr><th>日子</th><th>沈老</th><th>沈德</th><th>柳氏</th><th>沈安</th></tr>';
-    const rows = DAYS.slice(0, Math.max(1, S.recorded)).map(x => S.recorded >= x.n && !(x.n === 1 && !S.signed)
-      ? `<tr><td class="rel">${x.date.split(' ')[0]}</td>${x.lamps.map(v => `<td><span class="ink sm">${fmt(v)}</span></td>`).join('')}</tr>` : '').join('');
+    const recDays = DAYS.slice(0, Math.max(1, S.recorded)).filter(x => S.recorded >= x.n && !(x.n === 1 && !S.signed));
+    const rows = recDays.map(x => `<tr><td class="rel">${x.date.split(' ')[0]}</td>${x.lamps.map(v => `<td><span class="ink sm">${fmt(v)}</span></td>`).join('')}</tr>`).join('');
     const extra = d.registry ? d.registry(C) : '';
     UI.openPanel(`<div class="book"><div class="bh"><h2>守祠名册</h2><div class="date">${d.date}</div></div>
-      <table class="reg reg5">${head}${rows || '<tr><td colspan="5" class="dim">还没有记录。</td></tr>'}</table>
+      <table class="reg reg5">${head}${rows || '<tr><td colspan="5" class="dim">还没有记录。</td></tr>'}</table>${wickChartSVG(recDays)}
       ${extra}<div class="sig">守祠人　${S.signed ? '<span class="ink kai">阿平</span>' : '<span class="blank">＿＿＿＿</span>'}</div><div id="regExtra"></div></div>`, 'paper');
     if (d.registryMount) d.registryMount(C);
   }
@@ -304,9 +373,10 @@ G.Story = function (world, player, camera) {
     const d = day(); let html = `<p class="obj">当前：${document.getElementById('objText').textContent}</p>`;
     html += `<p class="small">随身：${Object.values(S.items).join('、') || '无'}</p>`;
     if (S.recorded >= 1 && !(S.recorded === 1 && !S.signed)) {
-      const regRows = DAYS.slice(0, S.recorded).map(x => `<tr><td class="rel">${x.date.split(' ')[0]}</td>${x.lamps.map(v => `<td><span class="ink sm">${fmt(v)}</span></td>`).join('')}</tr>`).join('');
+      const recDays = DAYS.slice(0, S.recorded);
+      const regRows = recDays.map(x => `<tr><td class="rel">${x.date.split(' ')[0]}</td>${x.lamps.map(v => `<td><span class="ink sm">${fmt(v)}</span></td>`).join('')}</tr>`).join('');
       const burnHint = S.recorded >= 3 ? '<p class="dim small" style="margin:6px 0 0">注：祖父的灯无人动，人过一夜自然烧短一分。</p>' : '';
-      html += `<details class="regNote" ${S.day === 2 || S.day === 5 ? 'open' : ''}><summary>守祠名册 · 灯芯记录（已记 ${S.recorded} 天）</summary><table class="reg reg5"><tr><th>日子</th><th>沈老</th><th>沈德</th><th>柳氏</th><th>沈安</th></tr>${regRows}</table>${burnHint}</details>`;
+      html += `<details class="regNote" ${S.day === 2 || S.day === 5 ? 'open' : ''}><summary>守祠名册 · 灯芯记录（已记 ${S.recorded} 天）</summary><table class="reg reg5"><tr><th>日子</th><th>沈老</th><th>沈德</th><th>柳氏</th><th>沈安</th></tr>${regRows}</table>${wickChartSVG(recDays)}${burnHint}</details>`;
     }
     html += `<h3>线索　${totalClues()} / ${TOTAL()}</h3><div class="clueDays">`;
     for (const x of DAYS.slice(0, S.day)) {
@@ -397,13 +467,18 @@ G.Story = function (world, player, camera) {
     await UI.daycard(d.date.split(' ')[0], '子时');
     narr('（外头有响动。你轻手轻脚地起来，摸了出去——）', 3000); await wait(2600);
     api.hiding = true;
-    P.level = 0; P.floorY = 0; P.eye = d.eye; P.pos.set(sp.pos[0], 0, sp.pos[1]);
-    const dx = sp.look[0] - sp.pos[0], dz = sp.look[2] - sp.pos[1];
-    P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(sp.look[1] - P.eye, Math.hypot(dx, dz));
-    await UI.fade(0, 1200);
-    await d.night.scene(C);
-    await wait(800);
-    api.hiding = false;
+    const hb = setInterval(() => { if (api.hiding && !(G.Pause && G.Pause.paused) && A.heartbeat) A.heartbeat(0.045); }, 1750);
+    try {
+      P.level = 0; P.floorY = 0; P.eye = d.eye; P.pos.set(sp.pos[0], 0, sp.pos[1]);
+      const dx = sp.look[0] - sp.pos[0], dz = sp.look[2] - sp.pos[1];
+      P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(sp.look[1] - P.eye, Math.hypot(dx, dz));
+      await UI.fade(0, 1200);
+      await d.night.scene(C);
+      await wait(800);
+    } finally {
+      clearInterval(hb);
+      api.hiding = false;
+    }
   }
   const angTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
   const sleep = () => goToBed(false);
@@ -619,6 +694,15 @@ G.Story = function (world, player, camera) {
       if (!S.day || S.done || api.locked) return;
       UI.clearSay(); UI.closePanel();
       return startDay(S.day);
+    },
+    jumpToDay(n) {
+      const target = Math.max(1, Math.min(DAYS.length, +n || 1));
+      if (api.locked) return;
+      S.done = false;
+      S.recorded = Math.max(S.recorded, target - 1);
+      if (target > 1) S.signed = true;
+      UI.clearSay(); UI.closePanel();
+      return startDay(target);
     },
     C, startDay, finish,
   });

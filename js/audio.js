@@ -194,17 +194,24 @@ G.Audio = (function () {
     drone.gain.setTargetAtTime(mood.drone ? 0.016 : 0, now, 2);
   }
 
-  function noise(dur, freq, vol, type = 'lowpass', q = 0.8, delay = 0, send) {
+  function panTarget(pan) {
+    if (!pan || !ac || !ac.createStereoPanner) return sfxIn;
+    const p = ac.createStereoPanner();
+    p.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+    p.connect(sfxIn);
+    return p;
+  }
+  function noise(dur, freq, vol, type = 'lowpass', q = 0.8, delay = 0, send, pan = 0) {
     if (!ac) return; const t = ac.currentTime + delay; const s = ac.createBufferSource(); s.buffer = noiseBuf;
     const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(sfxIn); if (send) g.connect(send); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+    s.connect(f); f.connect(g); g.connect(panTarget(pan)); if (send) g.connect(send); s.start(t, Math.random()); s.stop(t + dur + 0.02);
   }
-  function tone(freq, dur, vol, type = 'sine', delay = 0, slide, att = 0.005) {
+  function tone(freq, dur, vol, type = 'sine', delay = 0, slide, att = 0.005, pan = 0) {
     if (!ac) return; const t = ac.currentTime + delay; const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
     o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(sfxIn); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(panTarget(pan)); o.start(t); o.stop(t + dur + 0.02);
   }
 
   return {
@@ -261,18 +268,42 @@ G.Audio = (function () {
     },
     // 换一种氛围：{ music: 'qin'|'sparse'|'low'|'none', wind: 0~1, birds, crackers, rhyme, drone, creak }
     setMood(m) { mood = m || {}; if (ac) { nextPhrase = ac.currentTime + 2.5; nextRhyme = ac.currentTime + 6; } this.music(mood.music); },
-    // 脚步：石板上的一声闷响 + 一点鞋底的沙粒感，每一步都略有不同
-    step() { const v = rand(0.85, 1.15); tone(rand(80, 100), 0.09, 0.05 * v, 'sine', 0, 55, 0.003); noise(0.06, rand(900, 1400), 0.035 * v, 'bandpass', 1.2); noise(0.025, 3500, 0.008 * v, 'highpass'); },
+    // 材质感知脚步：室内老木板 / 天井青石 / 雪地吱嘎 / 阁楼空心房梁
+    step(surface = 'wood') {
+      const v = rand(0.85, 1.15);
+      if (surface === 'snow') {
+        noise(0.11, rand(1500, 2200), 0.042 * v, 'bandpass', 0.9);
+        noise(0.07, rand(3200, 4600), 0.018 * v, 'highpass', 0.7, 0.018);
+        tone(rand(65, 82), 0.08, 0.026 * v, 'sine', 0, 48, 0.004);
+      } else if (surface === 'stone') {
+        tone(rand(105, 128), 0.065, 0.046 * v, 'triangle', 0, 68, 0.002);
+        noise(0.045, rand(1350, 1900), 0.042 * v, 'bandpass', 1.6);
+        noise(0.02, 3800, 0.012 * v, 'highpass');
+      } else if (surface === 'attic') {
+        tone(rand(68, 86), 0.13, 0.062 * v, 'sine', 0, 44, 0.004);
+        noise(0.08, rand(620, 960), 0.036 * v, 'bandpass', 1.4);
+        if (Math.random() < 0.35) woodCreak(0.014 * v);
+      } else {
+        tone(rand(80, 100), 0.09, 0.05 * v, 'sine', 0, 55, 0.003);
+        noise(0.06, rand(900, 1400), 0.035 * v, 'bandpass', 1.2);
+        noise(0.025, 3500, 0.008 * v, 'highpass');
+      }
+    },
+    // 子时屏风后极低频克制心跳（佩戴耳机时营造屏息紧张感）
+    heartbeat(vol = 0.055) {
+      tone(54, 0.14, vol, 'sine', 0, 38, 0.012);
+      tone(46, 0.18, vol * 0.68, 'sine', 0.21, 34, 0.014);
+    },
     // 铜锁的齿轮：清脆的一下，带一点金属余韵
     tick() { noise(0.012, 4200, 0.06, 'bandpass', 6); tone(2650 + Math.random() * 200, 0.12, 0.008); },
     // 锁打不开：沉闷的一磕
     clunk() { tone(95, 0.22, 0.09, 'triangle', 0, 70); noise(0.09, 500, 0.06, 'lowpass', 1, 0, roomRev); },
     // 锁打开：两声咔哒 + 一点金属的嗡
     unlock() { noise(0.02, 3600, 0.07, 'bandpass', 5); noise(0.03, 2600, 0.07, 'bandpass', 5, 0.11); tone(1320, 0.5, 0.012, 'sine', 0.12); tone(1760, 0.35, 0.006, 'sine', 0.12); },
-    // 五声铜铃（北斗七星连星机关：宫商角徵羽递增）
-    chime(idx = 0) { const f = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66][idx % 7]; tone(f, 0.85, 0.055, 'sine'); tone(f * 2, 0.4, 0.015, 'triangle'); },
-    // 木牌位摩擦滑动
-    slide() { noise(0.14, 520, 0.055, 'bandpass', 2.2); tone(140, 0.12, 0.025, 'triangle', 0, 110); },
+    // 五声铜铃（北斗七星连星机关：左耳→右耳立体声像递增）
+    chime(idx = 0) { const f = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66][idx % 7], pan = -0.66 + (idx % 7) * 0.22; tone(f, 0.85, 0.055, 'sine', 0, null, 0.005, pan); tone(f * 2, 0.4, 0.015, 'triangle', 0, null, 0.005, pan); },
+    // 木牌位摩擦滑动（按槽位做左右立体声像）
+    slide(pan = 0) { noise(0.14, 520, 0.055, 'bandpass', 2.2, 0, null, pan); tone(140, 0.12, 0.025, 'triangle', 0, 110, 0.005, pan); },
     // 抽屉：木头在木头上滑
     drawer() { noise(0.42, 260, 0.08, 'lowpass', 3); noise(0.4, 900, 0.02, 'bandpass', 2); tone(120, 0.12, 0.05, 'triangle', 0.4); },
     // 剪灯芯：远处轻轻的“咔嚓”，闷一点，不尖

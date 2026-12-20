@@ -64,7 +64,13 @@ window.G = window.G || {};
   }
   G.post = { get composer() { return composer; }, final: finalPass };
   const player = new G.Player(camera);
-  player.pos.set(0, 0, 1.9); player.yaw = 0; player.onStep = () => G.Audio.step();
+  player.pos.set(0, 0, 1.9); player.yaw = 0;
+  player.onStep = () => {
+    const surf = player.level >= 1 ? 'attic'
+      : player.pos.z > 3.85 ? (world.refs.snowGround ? 'snow' : 'stone')
+      : 'wood';
+    G.Audio.step(surf);
+  };
   const story = G.Story(world, player, camera);
   // 手里的烛台：挂在镜头右下方
   scene.add(camera);
@@ -237,7 +243,21 @@ window.G = window.G || {};
     if (!G.cineActive) player.update(dt, world.colliders); // 过场时镜头归 CG 管
     if (hand) { hand.visible = started && !G.cineActive && !story.hiding; hand.position.y = -0.33 + Math.sin(player.bob * 2) * 0.008 * player.moving; hand.position.x = 0.26 + Math.sin(player.bob) * 0.006 * player.moving; }
     { const L = world.refs.lights, play = started && !G.cineActive && !story.hiding; const want = play ? Math.max(world.refs.hemiBase || 0, 0.45) : (world.refs.hemiBase || 0); L.hemi.intensity += (want - L.hemi.intensity) * Math.min(1, dt * 1.5); } // 自己走动时，至少看得清房间的轮廓
-    if (finalPass) { const target = (G.cineActive || story.hiding) ? 0.8 : 1.02; finalPass.uniforms.exposure.value += (target - finalPass.uniforms.exposure.value) * Math.min(1, dt * 1.5); } // 自己操作时亮一些，过场和躲藏时暗
+    if (finalPass) {
+      const target = (G.cineActive || story.hiding) ? 0.8 : 1.02;
+      finalPass.uniforms.exposure.value += (target - finalPass.uniforms.exposure.value) * Math.min(1, dt * 1.5);
+      if (!G.cineActive) {
+        const wantVig = story.hiding ? (1.52 + Math.sin(t * 3.1) * 0.14) : (world.refs.flameBlue ? 1.46 : 1.32);
+        finalPass.uniforms.vig.value += (wantVig - finalPass.uniforms.vig.value) * Math.min(1, dt * 2.5);
+      }
+    } // 自己操作时亮一些，过场和躲藏时暗，子时窥影带轻度呼吸暗角
+    if (!G.cineActive && started) {
+      const wantFov = (current && !UI.panelOpen && !story.locked && !story.hiding) ? 66.2 : 68;
+      if (Math.abs(camera.fov - wantFov) > 0.02) {
+        camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 6);
+        camera.updateProjectionMatrix();
+      }
+    }
     world.update(t, dt);
     updateHeld();
     lightPool();
@@ -245,7 +265,7 @@ window.G = window.G || {};
     if (started && !G.cineActive) adapt(dt);
     if (started && !UI.panelOpen && !G.cineActive && !story.locked && !story.hiding) {   // 过场、躲藏、躺下时不显示互动提示
       current = findTarget();
-      UI.prompt(current ? `<span class="key">E</span>${current.p}` : null);
+      UI.prompt(current ? `<span class="key">E</span><span>${G.I18N ? G.I18N.t(current.p) : current.p}</span>` : null);
       $('crosshair').classList.toggle('on', !!current);
     } else if (started && !UI.panelOpen && (story.locked || story.hiding || G.cineActive)) {
       current = null; UI.prompt(null); $('crosshair').classList.remove('on');

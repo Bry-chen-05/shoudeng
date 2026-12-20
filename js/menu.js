@@ -24,10 +24,17 @@ G.Menu = (function () {
     if (relock && G.Main && !G.UI.panelOpen) G.Main.relock();
   }
   el.addEventListener('click', e => {
+    const dayBtn = e.target.closest('button[data-day]');
+    if (dayBtn) {
+      closeMenu(false);
+      if (story() && story().jumpToDay) story().jumpToDay(+dayBtn.dataset.day);
+      return;
+    }
     const a = e.target.closest('button[data-a]'); if (!a) return;
     const act = a.dataset.a;
     if (act === 'resume') closeMenu();
     else if (act === 'restartDay') { closeMenu(false); if (story() && story().restartDay) story().restartDay(); }
+    else if (act === 'chapters') page('chapters');
     else if (act === 'lang') { if (G.I18N) G.I18N.toggle(); }
     else if (act === 'settings') { syncSliders(); page('settings'); }
     else if (act === 'keys') page('keys');
