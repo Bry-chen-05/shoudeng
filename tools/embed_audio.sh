@@ -1,6 +1,6 @@
 #!/bin/bash
 # 把配音和配乐转成 js（base64），这样双击 html 也能播放（file:// 不能读取外部文件）
-# 同句多角色（如 351/352 外祖父 vs 母亲）额外写入 "role|key"，由 audio.js 优先按角色匹配，彻底避免串音。
+# 同句多角色（如 351/352 祖父 vs 母亲）额外写入 "role|key"，由 audio.js 优先按角色匹配，彻底避免串音。
 cd "$(dirname "$0")/.."
 python3 - <<'PY'
 import base64, pathlib, re

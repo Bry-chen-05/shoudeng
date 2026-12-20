@@ -796,6 +796,58 @@ G.I18N = (function () {
     '他娘每天夜里给平儿剪一寸……剪了多少年，那罐灰底下刻着。一年，三百六十五夜。': 'Mother cut 1 cun every single night for Ping... check the tally marks under the ash jar. 365 nights a year.',
     '十二年……四、三、八、〇。': 'Twelve years... 4, 3, 8, 0.',
     '哥哥……后堂的帘子……': 'Brother... the Rear Hall curtain...',
+    // ---- 铜锁铭牌与轮字（确保英文版锁面全英化） ----
+    '一 夜 所 失': 'LOST IN ONE NIGHT',
+    '四 夜 去 向': 'FOUR NIGHTS MISSING',
+    '十 二 年': 'TWELVE YEARS',
+    '借 寸 实 得': 'CUT 1 CUN · GAINED',
+    '子': 'Son', '母': 'Mom', '祖': 'Elder', '父': 'Dad', '寸': 'Cun', '分': 'Fen',
+    // ---- v3.1 第 4 / 6 / 7 天推理化新增文案 ----
+    '今儿扫尘，把供桌底下清理干净。': 'Today is dust-sweeping day. Clean underneath the altar table.',
+    '扫尘日，把供桌底下清理干净': 'Dust-sweeping day — clean underneath the altar table',
+    '打开西厢里的画像箱': 'Open the portrait trunk in the West Wing',
+    '扫尘得找件趁手的家伙，西厢门边看看。': 'You\'ll need a proper tool for sweeping—check beside the West Wing door.',
+    '拿西厢的扫帚，把前堂供桌底下扫干净。': 'Take the broom from the West Wing and sweep beneath the Main Hall altar.',
+    '扫帚就靠在西厢门边，拿了去扫前堂供桌底下。': 'The broom leans right beside the West Wing door. Take it and sweep under the Main Hall altar.',
+    '供桌底下弟弟藏的东西，翻仔细些；名册上记着廿一到廿二的数。': 'Inspect what Little An hid under the altar carefully, and compare Day 1 to Day 2 in the Registry.',
+    '安儿廿一夜里剪了一寸给爹。人过一夜灯本就短一分，照名册算算，他爹实打实多出了几分？': 'Little An cut 1 full cun for Father on Day 1 night. Remember each lamp burns 0.1 cun naturally—how much did Father actually gain?',
+    '四寸本该烧到三寸九，涨到四寸四……实得五分。拨〇、五。': '4.0 should have burned to 3.9, yet rose to 4.4—an actual gain of 0.5 cun. Dial 0, 5.',
+    '（扫帚碰到一个小布包：一把小剪刀，一张叠起来的画，还有一张折起来的蜡纸条。是弟弟藏的。）': '(The broom strikes a small cloth bundle: tiny scissors, a folded drawing, and a folded wax-paper slip—hidden by Little An.)',
+    '小剪刀底下压着一张折起来的蜡纸，是孩子歪歪扭扭的字：': 'Pressed beneath the tiny scissors is a folded wax-paper slip in a child\'s crooked hand:',
+    '廿一子时，剪一寸与爹。': '"Midnight, 21st — cut one full cun for Dad."',
+    '开锁 · 画像箱': 'Unlock · Portrait Trunk',
+    '西厢画像箱': 'West Wing Portrait Trunk',
+    '一把两轮的铜锁。箱盖铜牌上刻着四个字。': 'A two-dial brass lock. Four characters are etched on the lid plate.',
+    '画像边压着半张泛黄的旧纸，是祖父的字：': 'Tucked beside the portrait is half a yellowed slip in Grandfather\'s hand: ',
+    '「旧岁试以灯芯相续，剪一寸，实得五分。余者凭空而去，如沉深井。」': '"Years ago I tested splicing a wick: cut one cun, only five fen took. The rest vanished as if down a deep well."',
+    '昨夜……帘子后头有光……你去后堂看看……': 'Last night... there was light behind the curtain... go check the Rear Hall...',
+    '设法进后堂内间看看': 'Find a way into the Rear Hall inner chamber',
+    '内间的帘钩挂在高处，先去后堂看看帘子上有谁留下的痕迹。': 'The inner curtain hook hangs high up—inspect the curtain in the Rear Hall for traces left behind.',
+    '你娘每夜都要进内间添油，她手背上的烫伤就是那儿来的——去西厢放灯油那头找找趁手的长家伙。': 'Your mother goes in every night to add oil—that\'s how she burned her hands. Search near the oil tools in the West Wing for something long.',
+    '西厢墙角靠着一根缠了油麻布的长竹竿，拿它去挑内间的帘钩。': 'An oil-stained bamboo pole wrapped in hemp leans in the West Wing corner. Use it to lift the inner curtain hook.',
+    '进去……看看镜子和牌位后头就回来……': 'Go inside... inspect the mirror and behind the tablets, then come back...',
+    '墙里嵌着一只北斗木匣，起于斗口，终于杓尾。': 'A Big Dipper box is recessed into the wall—begin at the bowl mouth, end at the handle tip.',
+    '从天枢起手，顺着勺形依次点到摇光。': 'Start from Dubhe and trace the ladle star by star to Alkaid.',
+    '拿起 · 缠麻布的长竹竿': 'Take · Hemp-Wrapped Bamboo Pole',
+    '（竿头缠着一圈浸满灯油、烤得发黑的麻布——和内间铜帘钩上挂着的焦黑麻丝一模一样。）': '(Oil-soaked, scorched hemp cloth is wrapped around the pole\'s tip—matching the charred threads snagged on the inner curtain hook.)',
+    '挑开 · 内间的帘子': 'Hook Open · Inner Curtain',
+    '（帘钩挂在高处，踮脚也够不着。铜钩上挂着几丝浸了灯油的焦黑麻线，帘脚青砖上落着几滴灯油印。）': '(The brass hook hangs too high to reach. Oil-soaked, scorched hemp threads snag on the hook, and drops of lamp oil dot the floor below.)',
+    '（那只小碗又摆上了。碗边还有一点温热的米汤，旁边青砖上沾着几滴灯油印。）': '(The small bowl sits here again—rim still warm with rice broth, with drops of lamp oil on the stone beside it.)',
+    '天井的井里有声音，设法打开井口': 'A voice echoes from the courtyard well — find a way to open it',
+    '井里的童谣听清了？铁链的钥匙，就收在童谣最后一句说的那地方。': 'Hear the well rhyme clearly? The key to the iron chain is hidden where its final line points.',
+    '“第五盏，没人讲”——去后堂帘后牌位架背后找井锁钥匙；解了铁链若石板冻住了，再去西厢找趁手的铁器。': '"The fifth lamp, unspoken"—search behind the tablet rack in the Rear Hall inner room for the well key; if the slab is frozen, fetch an iron tool from the West Wing.',
+    '后堂内间牌位架背后拿生锈的井锁钥匙，西厢墙上拿铁钎，回天井先开锁再撬石板。': 'Take the rusted well key behind the Rear Hall tablets and the iron prybar from the West Wing, then unlock the chain and pry the frozen slab.',
+    '拿起 · 暗缝里的生锈钥匙': 'Take · Rusted Key in Crevice',
+    '井锁钥匙': 'Well Chain Key',
+    '牌位架背面的暗缝里，藏着一把生锈的铁钥匙，裹着一小截熏黑的灯芯纸，是祖父的字：': 'Hidden in the dark crevice behind the tablet rack is a rusted iron key wrapped in charred wick-paper in Grandfather\'s hand:',
+    '井底寒气太重，安儿老往那儿跑。': '"The well\'s chill runs too deep, yet little An keeps running there.',
+    '锁上，钥匙收在平儿灯边。': 'Locked it shut—key kept beside Ping\'s lamp."',
+    '开锁 · 井口铁链': 'Unlock · Well Chain',
+    '撬开 · 井口石板': 'Pry Open · Frozen Well Slab',
+    '看看 · 冻住的石板': 'Inspect · Frozen Well Slab',
+    '（井里有个孩子在唱歌。石板压着一条生锈的铁链，旧铜锁环上系着半截焦黑灯芯布条；石板边也冻死在井沿上。）': '(A child sings from below. A rusted iron chain pins the stone slab—a scorched scrap of wick-cloth tied to its padlock—and ice seals the rim.)',
+    '（铁链解开了。可石板边缘冻死在井沿的冰里，缝里透着铁锈印，徒手推不动。）': '(The iron chain falls loose—yet the stone slab is frozen solid into the rim, rust streaks marking an old pry-gap.)',
+    '（铁链已经解开了，可井口石板冻死在井沿上，得找件趁手的铁器撬动。）': '(The chain is unlocked, but the heavy stone slab is frozen fast—you need a sturdy iron tool to pry it loose.)',
   };
 
   // 将中文寸分转为英文小数（如 "一寸九分" -> "1.9 cun"）
@@ -1028,6 +1080,7 @@ G.I18N = (function () {
     if (cb && cb.dataset.day) {
       cb.textContent = en ? `Continue · Day ${cb.dataset.day}` : `继续守祠 · 第${cb.dataset.day}天（${cb.dataset.date}）`;
     }
+    if (G.Main && G.Main.world && G.Main.world.refreshLangTextures) G.Main.world.refreshLangTextures();
     if (G.Main && G.Main.story && G.Main.story.C && G.Main.story.C.refresh) G.Main.story.C.refresh();
   }
 
@@ -1057,7 +1110,7 @@ G.I18N = (function () {
     get lang() { return lang; },
     get isEn() { return lang === 'en'; },
     set(v) { lang = v === 'en' ? 'en' : 'zh'; try { localStorage.setItem(KEY, lang); } catch (e) {} applyStaticDOM();
-      for (const id of ['subtitle', 'tip', 'toast']) { const el = document.getElementById(id); if (el) { el.classList.remove('show'); if (id !== 'toast') el.innerHTML = ''; } } },   // 旧语言的字幕不留在屏幕上
+      for (const id of ['subtitle', 'objTip', 'toast']) { const el = document.getElementById(id); if (el) { el.classList.remove('show'); if (id !== 'toast') el.innerHTML = ''; } } },   // 旧语言的字幕不留在屏幕上
     toggle() { this.set(lang === 'en' ? 'zh' : 'en'); },
     digit(n) { return lang === 'en' ? String(n) : '〇一二三四五六七八九十'[n]; },
     t, html, applyStaticDOM, showAICraft,

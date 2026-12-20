@@ -30,8 +30,9 @@ G.LIGHT = {
     W.show('ruleTorn', n >= 7); c.S.flags.torn = n >= 7;
     W.show('altarCandles', n >= 3); W.show('cabCandles', n < 3); W.show('kerchief', false);
     W.show('underStash', false); W.show('underHit', false); W.show('redList', n >= 9); W.show('gateCouplet', n >= 9);
-    W.show('mirrorCloth', n < 7); W.show('key', n < 2);
-    R.cabOpen = n >= 3 ? 1 : 0; R.trunkOpen = n >= 5 ? 1 : 0; R.chestOpen = n >= 6 ? 1 : 0; R.drawerOpen = 0;
+    W.show('mirrorCloth', n < 7); W.show('key', n < 2); W.show('trunkLock', n < 5);
+    W.show('wellChain', n === 7); W.show('wellKey', false);
+    R.cabOpen = n >= 3 ? 1 : 0; R.trunkOpen = n >= 5 ? 1 : 0; R.chestOpen = n >= 6 ? 1 : 0; R.drawerOpen = 0; R.flameLean = 0;
     R.boyWindow.on = 0; R.boyOpacity = 0;
     if (n >= 9) solveTablets(R);
     for (let i = 0; i < 4; i++) W.set('lampBoost', [i, 1]);
@@ -323,11 +324,11 @@ G.LIGHT = {
       measureNote: '父亲的灯掉得很快。再这样下去，会出事。',
       setup(c) { base(c, 4); c.W.show('underHit', true); },
       start(c) { c.g('今儿扫尘，一家人都要来。先量灯。'); },
-      afterMeasure(c) { c.g('西厢有扫帚。把供桌底下扫干净。', null, () => c.step('sweep')); },
-      obj: { sweep: '去西厢拿扫帚，把供桌底下扫干净', trunk: '用供桌底下找到的小钥匙，打开西厢的画像箱', evening: OBJ_EVENING },
+      afterMeasure(c) { c.g('今儿扫尘，把供桌底下清理干净。', null, () => c.step('sweep')); },
+      obj: { sweep: '扫尘日，把供桌底下清理干净', trunk: '打开西厢里的画像箱', evening: OBJ_EVENING },
       hints: {
-        sweep: ['扫帚在西厢门边。', '拿了扫帚，扫供桌底下。'],
-        trunk: ['那把小钥匙，正配西厢那只画像箱。'],
+        sweep: ['扫尘得找件趁手的家伙，西厢门边看看。', '拿西厢的扫帚，把前堂供桌底下扫干净。', '扫帚就靠在西厢门边，拿了去扫前堂供桌底下。'],
+        trunk: ['供桌底下弟弟藏的东西，翻仔细些；名册上记着廿一到廿二的数。', '安儿廿一夜里剪了一寸给爹。人过一夜灯本就短一分，照名册算算，他爹实打实多出了几分？', '四寸本该烧到三寸九，涨到四寸四……实得五分。拨〇、五。'],
       },
       clues: {
         drawing: { t: '五个人的全家福', d: '弟弟画的全家福：爷、爹、娘、安……还有第五个人。第五个人没有脸。' },
@@ -340,30 +341,35 @@ G.LIGHT = {
         broom: { p: c => c.S.step === 'sweep' && !c.has('broom') ? '拿起 · 扫帚' : null, use(c) { c.W.show('broom', false); c.give('broom', '扫帚'); } },
         underAltar: { p: c => c.has('broom') && c.S.step === 'sweep' ? '扫 · 供桌底下' : c.S.flags.swept ? '看看 · 弟弟藏的东西' : '看看 · 供桌底下', use(c) {
           if (c.S.step === 'sweep' && c.has('broom')) {
-            c.S.flags.swept = true; c.take('broom'); c.W.show('broom', true); c.W.show('underStash', true); c.give('smallKey', '小钥匙'); c.step('trunk');
-            c.narr('（扫帚碰到一个小布包：一把小剪刀，一把小钥匙，还有一张叠起来的画。是弟弟藏的。）', 4500);
+            c.S.flags.swept = true; c.take('broom'); c.W.show('broom', true); c.W.show('underStash', true); c.step('trunk');
+            c.narr('（扫帚碰到一个小布包：一把小剪刀，一张叠起来的画，还有一张折起来的蜡纸条。是弟弟藏的。）', 4800);
             if (!c.S.clues[c.S.day + ':print']) c.narr('（供桌底下黑乎乎的。灰里有一个小小的手印——比弟弟的还小。）', 4000, () => c.clue('print'));
             return;
           }
           if (c.S.flags.swept) {
-            c.notePanel('弟弟藏的东西', `<img class="pic" src="${G.Tex.kidDrawing().toDataURL()}"><p>弟弟画的全家福：爷、爹、娘、安……第五个人，没有脸。</p><p class="center"><button class="act ghost" id="scis">再看看那把剪刀</button></p>`);
+            c.notePanel('弟弟藏的东西', `<img class="pic" src="${G.Tex.kidDrawing().toDataURL()}"><p>弟弟画的全家福：爷、爹、娘、安……第五个人，没有脸。</p><p>小剪刀底下压着一张折起来的蜡纸，是孩子歪歪扭扭的字：</p><p class="kai big2">廿一子时，剪一寸与爹。</p><p class="center"><button class="act ghost" id="scis">再看看那把剪刀</button></p>`);
             c.clue('drawing');
             document.getElementById('scis').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">剪刀柄上，刻着一个“安”字。</p>'); c.clue('anScissors'); };
             return;
           }
           c.narr('（供桌底下黑乎乎的。灰里有一个小小的手印——比弟弟的还小。）', 4000); c.clue('print');
         } },
-        trunk: { p: c => c.R.trunkOpen ? '看看 · 旧画像' : c.has('smallKey') ? '用小钥匙开 · 画像箱' : null, use(c) {
-          if (!c.R.trunkOpen) { c.take('smallKey'); c.A.unlock(); c.R.trunkOpen = 1; c.W.show('trunkLock', false); }
-          c.notePanel('旧画像', `<img class="pic" src="${G.Tex.portrait(false).toDataURL()}"><p>十二年前的全家像。祖父、父亲，母亲怀里抱着一个七八岁的男孩。男孩的脸，被香火熏黑了。</p><p class="center"><button class="act ghost" id="flip">翻到背面</button></p>`, 'paper', () => {
-            if (c.S.step === 'trunk') {
-              c.step('evening');
-              c.narr('（天井里，父母吵了起来。）', 2600);
-              c.say('父亲', '安儿半夜对着空气叫哥哥！');
-              c.narr('（一只碗摔在地上。母亲一句话也没说。）', 3500);
-            }
-          });
-          document.getElementById('flip').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">背面写着一行小字：长孙平，七岁。</p>'); c.clue('back'); };
+        trunk: { p: c => c.R.trunkOpen ? '看看 · 旧画像' : c.S.step === 'trunk' ? '开锁 · 画像箱' : null, use(c) {
+          const openPortrait = () => {
+            c.notePanel('旧画像', `<img class="pic" src="${G.Tex.portrait(false).toDataURL()}"><p>十二年前的全家像。祖父、父亲，母亲怀里抱着一个七八岁的男孩。男孩的脸，被香火熏黑了。</p><p class="dim">画像边压着半张泛黄的旧纸，是祖父的字：<span class="kai">「旧岁试以灯芯相续，剪一寸，实得五分。余者凭空而去，如沉深井。」</span></p><p class="center"><button class="act ghost" id="flip">翻到背面</button></p>`, 'paper', () => {
+              if (c.S.step === 'trunk') {
+                c.step('evening');
+                c.narr('（天井里，父母吵了起来。）', 2600);
+                c.say('父亲', '安儿半夜对着空气叫哥哥！');
+                c.narr('（一只碗摔在地上。母亲一句话也没说。）', 3500);
+              }
+            });
+            document.getElementById('flip').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">背面写着一行小字：长孙平，七岁。</p>'); c.clue('back'); };
+          };
+          if (!c.R.trunkOpen) {
+            return c.lockPanel({ title: '西厢画像箱', desc: '一把两轮的铜锁。箱盖铜牌上刻着四个字。', plate: '借 寸 实 得', labels: ['寸', '分'], code: '05', onOk() { c.R.trunkOpen = 1; c.W.show('trunkLock', false); openPortrait(); } });
+          }
+          openPortrait();
         } },
         window: { p: () => '听 · 窗外雾里的声音', use(c) { c.narr('（雾里，远远传来一声小孩的笑。你以为是井里——不对，是从后堂那边。）', 4500); c.clue('laugh'); } },
       },
@@ -435,11 +441,11 @@ G.LIGHT = {
       lamps: [1.0, 2.0, 3.4, 5.5],
       setup(c) { base(c, 6); c.W.set('inner', 0); c.W.show('pole', true); },
       start(c) { c.narr('（大雪封了山。）', 2600); },
-      afterMeasure(c) { c.g('内间……帘钩挂得高……竹竿……', null, () => c.step('pole')); },
-      obj: { pole: '用西厢的长竹竿，挑开后堂内间的帘子', inner: '进内间看看', tear: '撕掉门口规矩的第二条：“半夜若看见家人进祠堂，那不是你的家人”', evening: OBJ_EVENING },
+      afterMeasure(c) { c.g('昨夜……帘子后头有光……你去后堂看看……', null, () => c.step('pole')); },
+      obj: { pole: '设法进后堂内间看看', inner: '进内间看看', tear: '撕掉门口规矩的第二条：“半夜若看见家人进祠堂，那不是你的家人”', evening: OBJ_EVENING },
       hints: {
-        pole: ['内间的帘钩挂得高，西厢有根长竹竿。', '去西厢墙角拿竹竿，再来挑帘子。'],
-        inner: ['进去……看看就回来……'],
+        pole: ['内间的帘钩挂在高处，先去后堂看看帘子上有谁留下的痕迹。', '你娘每夜都要进内间添油，她手背上的烫伤就是那儿来的——去西厢放灯油那头找找趁手的长家伙。', '西厢墙角靠着一根缠了油麻布的长竹竿，拿它去挑内间的帘钩。'],
+        inner: ['进去……看看镜子和牌位后头就回来……', '墙里嵌着一只北斗木匣，起于斗口，终于杓尾。', '从天枢起手，顺着勺形依次点到摇光。'],
         tear: ['门口那块木板，第二条……', '那条规矩，让他们夜里互相躲着……撕了它。', '去门口，把第二条撕下来。'],
       },
       clues: {
@@ -450,9 +456,12 @@ G.LIGHT = {
         stars: { t: '木匣里的辅星', d: '牌位架背后的北斗木匣里，祖父在开阳旁边用朱笔添了一颗小星：“辅星藏在开阳后头。看得见它的人，留不住。”七星之外，还藏着一颗。' },
       },
       h: {
-        pole: { p: c => c.S.step === 'pole' && !c.has('pole') ? '拿起 · 长竹竿' : null, use(c) { c.W.show('pole', false); c.give('pole', '长竹竿'); } },
-        innerCurtain: { p: c => c.R.innerCol.off ? null : c.has('pole') ? '用竹竿挑开 · 内间的帘子' : '看看 · 内间的帘子', use(c) {
-          if (!c.has('pole')) return c.narr('（帘钩挂得很高，够不着。）');
+        pole: { p: c => c.S.step === 'pole' && !c.has('pole') ? '拿起 · 缠麻布的长竹竿' : null, use(c) {
+          c.W.show('pole', false); c.give('pole', '长竹竿');
+          c.narr('（竿头缠着一圈浸满灯油、烤得发黑的麻布——和内间铜帘钩上挂着的焦黑麻丝一模一样。）', 4600);
+        } },
+        innerCurtain: { p: c => c.R.innerCol.off ? null : c.has('pole') ? '挑开 · 内间的帘子' : '看看 · 内间的帘子', use(c) {
+          if (!c.has('pole')) return c.narr('（帘钩挂在高处，踮脚也够不着。铜钩上挂着几丝浸了灯油的焦黑麻线，帘脚青砖上落着几滴灯油印。）', 4800);
           c.take('pole'); c.W.set('inner', 1); c.A.paper(); c.narr('（竹竿一挑，帘子卷了上去。）'); c.step('inner');
         } },
         mirror: { p: () => '看看 · 蒙着布的铜镜', use(c) { c.narr('（一面老铜镜，蒙着布。布上有一个小小的手印。）', 3600); c.clue('cloth'); innerSeen(c); } },
@@ -465,7 +474,7 @@ G.LIGHT = {
           });
         } },
         tablet: { p: () => '看看 · 牌位前', use(c) { c.narr('（蒲团还是温的。好像刚有人跪过。）'); c.say('父亲（远远的回声）', '列祖列宗，要拿就拿我的，别拿安儿的。', 4000, () => c.clue('father')); } },
-        bowl: { p: () => '看看 · 小碗', use(c) { c.narr('（那只小碗又摆上了。碗边还有一点温热的米汤。）', 3500); c.clue('bowlAgain'); } },
+        bowl: { p: () => '看看 · 小碗', use(c) { c.narr('（那只小碗又摆上了。碗边还有一点温热的米汤，旁边青砖上沾着几滴灯油印。）', 4200); c.clue('bowlAgain'); } },
         rules: { p: c => c.S.step === 'tear' ? '撕下 · 第二条规矩' : '读 · 门口的规矩', use(c) {
           if (c.S.step !== 'tear') return c.notePanel('祠规', `<ol class="rules">${G.Tex.RULES.map(r => `<li>${r}</li>`).join('')}</ol>`);
           c.S.flags.torn = true; c.W.show('ruleTorn', true); c.A.paper();
@@ -496,14 +505,14 @@ G.LIGHT = {
       n: 7, date: '腊月廿七', weather: '白天如夜', room: '天井的井', light: 'dark', eye: 1.17, blue: true, snow: true, helper: '祖父（病中）',
       lamps: [0.9, 1.9, 2.8, 5.4],
       measureNote: '父亲和弟弟的灯，这一夜只少了一分——他们不剪了。母亲的灯只剩两寸八分，是全家最危险的。',
-      setup(c) { base(c, 7); c.W.set('slab', 0); c.W.show('rod', true); },
+      setup(c) { base(c, 7); c.W.set('slab', 0); c.W.show('rod', true); c.W.show('wellChain', true); c.W.show('wellKey', true); c.R.flameLean = 0.22; },
       start(c) { c.narr('（天黑得像夜里。灯焰发着蓝光。）', 3200); },
       afterMeasure(c) {
         c.say('井里', '一盏灯，照爷爷；两盏灯，照爹娘；', 3600);
         c.say('井里', '小弟弟，占一盏；第五盏，没人讲。', 4000, () => c.step('well'));
       },
-      obj: { well: '井里有声音。去西厢拿铁钎，撬开天井的井口石板', evening: OBJ_EVENING },
-      hints: { well: ['石板太沉，得有撬的东西。', '西厢墙上挂着铁钎。', '拿铁钎，去天井撬石板。'] },
+      obj: { well: '天井的井里有声音，设法打开井口', evening: OBJ_EVENING },
+      hints: { well: ['井里的童谣听清了？铁链的钥匙，就收在童谣最后一句说的那地方。', '“第五盏，没人讲”——去后堂帘后牌位架背后找井锁钥匙；解了铁链若石板冻住了，再去西厢找趁手的铁器。', '后堂内间牌位架背后拿生锈的井锁钥匙，西厢墙上拿铁钎，回天井先开锁再撬石板。'] },
       clues: {
         tally: { t: '井壁的划痕', d: '井壁上一道一道的划痕，五道一组，一共十二组。像在记年。' },
         draft: { t: '规矩的草稿', d: '木板被风吹翻了。背面是最早的一版规矩，涂了又改，字迹稚嫩。' },
@@ -512,9 +521,18 @@ G.LIGHT = {
         mother: { t: '她叫你平儿', d: '母亲在后堂回过头，看着墙上的影子，轻声说：“平儿？是你吗？”你回答了，她听不见。' },
       },
       h: {
+        wellKey: { p: c => c.S.step === 'well' && !c.has('wellKey') && !c.S.flags.wellUnlocked ? '拿起 · 暗缝里的生锈钥匙' : null, use(c) {
+          c.W.show('wellKey', false); c.give('wellKey', '井锁钥匙'); c.A.paper();
+          c.notePanel('井锁钥匙', '<p>牌位架背面的暗缝里，藏着一把生锈的铁钥匙，裹着一小截熏黑的灯芯纸，是祖父的字：</p><p class="kai big2">井底寒气太重，安儿老往那儿跑。<br>锁上，钥匙收在平儿灯边。</p>');
+        } },
         rod: { p: c => c.S.step === 'well' && !c.has('rod') ? '拿起 · 铁钎' : null, use(c) { c.W.show('rod', false); c.give('rod', '铁钎'); } },
-        well: { p: c => c.R.slabOpen ? '看看 · 井里' : c.has('rod') ? '用铁钎撬开 · 井口石板' : '听 · 井里的声音', use(c) {
-          if (!c.R.slabOpen && !c.has('rod')) return c.narr('（井里有个孩子在唱歌。石板太沉，推不动。）');
+        well: { p: c => c.R.slabOpen ? '看看 · 井里' : !c.S.flags.wellUnlocked ? (c.has('wellKey') ? '开锁 · 井口铁链' : '听 · 井里的声音') : (c.has('rod') ? '撬开 · 井口石板' : '看看 · 冻住的石板'), use(c) {
+          if (!c.S.flags.wellUnlocked) {
+            if (!c.has('wellKey')) return c.narr('（井里有个孩子在唱歌。石板压着一条生锈的铁链，旧铜锁环上系着半截焦黑灯芯布条；石板边也冻死在井沿上。）', 4800);
+            c.take('wellKey'); c.S.flags.wellUnlocked = true; c.W.show('wellChain', false); c.A.unlock();
+            return c.narr('（铁链解开了。可石板边缘冻死在井沿的冰里，缝里透着铁锈印，徒手推不动。）', 4200);
+          }
+          if (!c.R.slabOpen && !c.has('rod')) return c.narr('（铁链已经解开了，可井口石板冻死在井沿上，得找件趁手的铁器撬动。）', 4000);
           if (!c.R.slabOpen) { c.take('rod'); c.W.set('slab', 1); c.A.clunk(); }
           const showWellNote = () => {
             c.notePanel('井里', `<p>井壁上，一道一道的划痕。井底的冰上，搁着一只小布鞋。</p><p>拼完整的旧纸上，是孩子歪歪扭扭的字：</p><p class="kai big2">我不想走。</p><p class="dim">那笔画的习惯，和门口的规矩一模一样。</p><p class="center"><button class="act ghost" id="tally">数一数划痕</button></p>`, 'paper', () => { if (c.S.step === 'well') evening(c); });
@@ -531,7 +549,7 @@ G.LIGHT = {
         tablet: { p: () => '看看 · 牌位前', use(c) { c.narr('（母亲刚才就跪在这里。她回过头，看着墙上那个孩子模样的影子——）'); c.say('母亲', '平儿？是你吗？', 3200); c.narr('（你回答了。她听不见，只是哭。）', 3500, () => c.clue('mother')); } },
         window: boyWindow(['哥哥。', '我们逃吧。', '带上你，去山外头。'], 'escape'),
       },
-      nightSetup(c) { c.R.flameBlue = 1; },
+      nightSetup(c) { c.R.flameBlue = 1; c.R.flameLean = 0; },
       night: {
         spot: 'hall2', obj: '躲到后堂供台旁边的暗处',
         async scene(c) {

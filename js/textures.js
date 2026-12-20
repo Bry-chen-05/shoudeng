@@ -177,8 +177,20 @@ G.Tex = (function () {
     });
   }
 
+  const isEn = () => !!(window.G && G.I18N && G.I18N.isEn);
+  const FONT_EN = 'Georgia, "Times New Roman", "Palatino Linotype", serif';
   function textCanvas(w, h, draw) { const c = canvas(w, h); draw(c.getContext('2d'), w, h); return c; }
   function vText(ctx, str, x, y, size, gap) { for (const ch of str) { ctx.fillText(ch, x, y); y += size * (gap || 1.12); } }
+  function wrapText(ctx, text, x, y, maxW, lineH) {
+    const words = text.split(' '); let line = '';
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, y); line = w; y += lineH; }
+      else line = test;
+    }
+    if (line) { ctx.fillText(line, x, y); y += lineH; }
+    return y;
+  }
 
   // 匾：福寿绵延（从右往左读）
   function plaque() {
@@ -204,7 +216,14 @@ G.Tex = (function () {
     '灯前不许叫名字。',
     '子时之后不许回头看灯。'
   ];
-  // 规矩木板：竖排，从右往左
+  const RULES_EN = [
+    '1. Before the lamps go out, never speak of them to the family.',
+    '2. If you see family at midnight, it is not them. Do not follow or call.',
+    '3. Each lamp knows only its own master.',
+    '4. Never call anyone by name before the lamps.',
+    '5. After midnight, never look back at the lamps.'
+  ];
+  // 规矩木板：中文竖排右至左 / 英文古旧羊皮纸横排
   function ruleBoard() {
     return textCanvas(768, 620, (ctx, w, h) => {
       ctx.drawImage(wood(17, [52, 34, 20], [98, 66, 38]), 0, 0, w, h);
@@ -213,27 +232,51 @@ G.Tex = (function () {
       ctx.drawImage(paper(71), 0, 0, w - 80, h - 72);
       ctx.fillStyle = 'rgba(120,80,30,0.18)'; ctx.fillRect(0, h - 140, w - 80, 70);
       ctx.restore();
-      ctx.fillStyle = '#1a120c'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.font = `bold 46px ${FONT_KAI}`;
-      vText(ctx, '祠规', w - 90, 70, 46, 1.2);
-      ctx.font = `33px ${FONT_KAI}`;
-      let x = w - 170;
-      RULES.forEach((r, idx) => {
-        const cols = []; for (let k = 0; k < r.length; k += 12) cols.push(r.slice(k, k + 12));
-        cols.forEach((col, ci) => { vText(ctx, col, x, ci === 0 ? 70 : 107, 33, 1.13); x -= 50; });
-        x -= 22;
-      });
+      ctx.fillStyle = '#1a120c';
+      if (isEn()) {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.font = `bold 38px ${FONT_EN}`;
+        ctx.fillText('HALL RULES', w / 2, 66);
+        ctx.strokeStyle = 'rgba(42,26,14,0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(150, 118); ctx.lineTo(w - 150, 118); ctx.stroke();
+        ctx.textAlign = 'left'; ctx.font = `24px ${FONT_EN}`;
+        let y = 144;
+        for (const r of RULES_EN) { y = wrapText(ctx, r, 82, y, w - 164, 32) + 14; }
+      } else {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.font = `bold 46px ${FONT_KAI}`;
+        vText(ctx, '祠规', w - 90, 70, 46, 1.2);
+        ctx.font = `33px ${FONT_KAI}`;
+        let x = w - 170;
+        RULES.forEach((r, idx) => {
+          const cols = []; for (let k = 0; k < r.length; k += 12) cols.push(r.slice(k, k + 12));
+          cols.forEach((col, ci) => { vText(ctx, col, x, ci === 0 ? 70 : 107, 33, 1.13); x -= 50; });
+          x -= 22;
+        });
+      }
       // 墨迹晕染
       ctx.globalAlpha = 0.12; ctx.fillStyle = '#000';
       for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.arc(60 + Math.random() * (w - 120), 60 + Math.random() * (h - 120), Math.random() * 3, 0, 7); ctx.fill(); }
     });
   }
+  const TAG_EN = { '沈老': 'ELDER', '沈德': 'FATHER', '柳氏': 'MOTHER', '沈安': 'AN', '平': 'PING' };
   // 灯前的红纸名签
   function nameTag(name) {
     return textCanvas(96, 256, (ctx, w, h) => {
       ctx.drawImage(lacquer(5 + name.length, [130, 20, 16], [176, 38, 26]), 0, 0, w, h);
-      ctx.fillStyle = '#1b0d08'; ctx.font = `bold 56px ${FONT_KAI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      vText(ctx, name, w / 2, name.length > 2 ? 18 : 50, 56, 1.15);
+      ctx.fillStyle = '#1b0d08';
+      if (isEn() && TAG_EN[name]) {
+        const s = TAG_EN[name];
+        ctx.strokeStyle = 'rgba(218,180,104,0.35)'; ctx.lineWidth = 3; ctx.strokeRect(8, 8, w - 16, h - 16);
+        ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 2);
+        ctx.font = `bold ${s.length > 5 ? 32 : 38}px ${FONT_EN}`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(s, 0, 2);
+        ctx.restore();
+      } else {
+        ctx.font = `bold 56px ${FONT_KAI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        vText(ctx, name, w / 2, name.length > 2 ? 18 : 50, 56, 1.15);
+      }
     });
   }
   function couplet(str) {
@@ -248,9 +291,39 @@ G.Tex = (function () {
   function bookCover() {
     return textCanvas(128, 160, (ctx, w, h) => {
       ctx.drawImage(cloth(), 0, 0, w, h);
-      ctx.fillStyle = '#e4d8bc'; ctx.fillRect(w - 44, 14, 28, 100);
-      ctx.fillStyle = '#1b130c'; ctx.font = `20px ${FONT_KAI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      vText(ctx, '守祠名册', w - 30, 18, 20, 1.15);
+      if (isEn()) {
+        ctx.fillStyle = '#e4d8bc'; ctx.fillRect(18, 22, w - 36, 56);
+        ctx.strokeStyle = 'rgba(42,26,14,0.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(21, 25, w - 42, 50);
+        ctx.fillStyle = '#1b130c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `bold 13px ${FONT_EN}`; ctx.fillText('HALL', w / 2, 41);
+        ctx.font = `bold 12px ${FONT_EN}`; ctx.fillText('REGISTRY', w / 2, 60);
+      } else {
+        ctx.fillStyle = '#e4d8bc'; ctx.fillRect(w - 44, 14, 28, 100);
+        ctx.fillStyle = '#1b130c'; ctx.font = `20px ${FONT_KAI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        vText(ctx, '守祠名册', w - 30, 18, 20, 1.15);
+      }
+    });
+  }
+  // 后堂墙上的祭单
+  function offerListTex() {
+    return textCanvas(256, 384, (ctx, w, h) => {
+      ctx.drawImage(paper(91), 0, 0, w, h);
+      ctx.fillStyle = 'rgba(26,16,10,0.84)'; ctx.textAlign = 'center';
+      if (isEn()) {
+        ctx.font = `bold 24px ${FONT_EN}`; ctx.fillText('OFFERINGS', w / 2, 58);
+        ctx.strokeStyle = 'rgba(42,26,14,0.4)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(42, 74); ctx.lineTo(w - 42, 74); ctx.stroke();
+        ctx.font = `italic 19px ${FONT_EN}`;
+        ['I. Sweet First', 'II. Clear Water', 'III. Incense Guides', 'IV. Oil Extends'].forEach((line, i) => {
+          ctx.fillText(line, w / 2, 124 + i * 44);
+        });
+      } else {
+        ctx.font = `bold 34px ${FONT_KAI}`; ctx.fillText('祭', 128, 52); ctx.fillText('单', 128, 90);
+        ctx.font = `30px ${FONT_KAI}`; const cols = ['甜嘴先', '净水次', '香引路', '油续命'];
+        cols.forEach((t, i) => { [...t].forEach((ch, j) => ctx.fillText(ch, 196 - i * 46, 150 + j * 40)); });
+      }
+      ctx.fillStyle = 'rgba(120,20,12,0.7)'; ctx.fillRect(150, 312, 46, 46);
+      ctx.fillStyle = 'rgba(240,220,200,0.9)'; ctx.font = '26px serif'; ctx.fillText('沈', 173, 345);
     });
   }
 
@@ -418,6 +491,13 @@ G.Tex = (function () {
   // 牌位
   // 牌位正面写字的那一块（金边框是 Blender 做的实体，这里只画漆面和字）：
   // 黑里透红的旧漆、细细的龟裂、金字掉了金
+  const TAB_EN = {
+    '高祖沈公德昌': ['HIGH', 'ANCESTOR', 'SHEN', 'DECHANG'],
+    '曾祖沈公仁和': ['GREAT-', 'GRANDPA', 'SHEN', 'RENHE'],
+    '曾祖母王氏': ['GREAT-', 'GRANDMA', 'WANG'],
+    '祖母李氏': ['GRANDMA', 'LI'],
+    '长孙沈平之位': ['ELDEST', 'GRANDSON', 'SHEN', 'PING'],
+  };
   function tablet(text, back, faint) {
     let seed = 61 + text.length * 7 + (back ? 3 : 0);
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -427,8 +507,16 @@ G.Tex = (function () {
       for (let i = 0; i < 26; i++) { let x = rnd() * w, y = rnd() * h; ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rnd() - 0.5) * 14; y += (rnd() - 0.5) * 14; ctx.lineTo(x, y); } ctx.stroke(); }
       if (back) { ctx.fillStyle = 'rgba(140,132,116,0.5)'; ctx.fillRect(0, 0, w, h); return; }   // 背面朝外、积满香灰
       const t = document.createElement('canvas'); t.width = w; t.height = h; const g = t.getContext('2d');
-      g.fillStyle = faint ? '#8a7442' : '#c9a85a'; g.font = `bold ${text.length > 6 ? 22 : 26}px ${FONT_KAI}`; g.textAlign = 'center'; g.textBaseline = 'top';
-      vText(g, text, w / 2, 18, text.length > 6 ? 22 : 26, 1.12);
+      g.fillStyle = faint ? '#8a7442' : '#c9a85a'; g.textAlign = 'center';
+      if (isEn() && TAB_EN[text]) {
+        const lines = TAB_EN[text];
+        g.font = `bold 13px ${FONT_EN}`; g.textBaseline = 'middle';
+        const step = 30, y0 = h / 2 - ((lines.length - 1) * step) / 2;
+        lines.forEach((ln, idx) => g.fillText(ln, w / 2, y0 + idx * step));
+      } else {
+        g.font = `bold ${text.length > 6 ? 22 : 26}px ${FONT_KAI}`; g.textBaseline = 'top';
+        vText(g, text, w / 2, 18, text.length > 6 ? 22 : 26, 1.12);
+      }
       g.globalCompositeOperation = 'destination-out';                          // 金掉了一块一块
       for (let i = 0; i < (faint ? 90 : 45); i++) { g.beginPath(); g.arc(rnd() * w, rnd() * h, 0.6 + rnd() * 2.2, 0, 7); g.fill(); }
       ctx.globalAlpha = faint ? 0.55 : 0.9; ctx.drawImage(t, 0, 0); ctx.globalAlpha = 1;
@@ -515,9 +603,15 @@ G.Tex = (function () {
           ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ox, oy, r, 0, 7); ctx.fill();
         }
       }
-      // 右上角竖排落款 + 朱红小印
-      ctx.fillStyle = 'rgba(40,26,16,0.72)'; ctx.font = `18px ${FONT_KAI}`;
-      vText(ctx, '沈氏合家', 466, 42, 18, 1.18);
+      // 右上角落款 + 朱红小印
+      ctx.fillStyle = 'rgba(40,26,16,0.72)';
+      if (isEn()) {
+        ctx.font = `italic 14px ${FONT_EN}`; ctx.textAlign = 'right';
+        ctx.fillText('SHEN FAMILY', 476, 46);
+      } else {
+        ctx.font = `18px ${FONT_KAI}`; ctx.textAlign = 'center';
+        vText(ctx, '沈氏合家', 466, 42, 18, 1.18);
+      }
       ctx.fillStyle = 'rgba(148,32,22,0.75)'; ctx.fillRect(456, 136, 20, 20);
       ctx.fillStyle = 'rgba(244,230,204,0.9)'; ctx.font = `13px ${FONT_SONG}`; ctx.textAlign = 'center'; ctx.fillText('沈', 466, 140);
     });
@@ -586,8 +680,14 @@ G.Tex = (function () {
         }
       });
       // 红蜡笔写的人名
-      ctx.fillStyle = '#9c261a'; ctx.font = `bold 23px ${FONT_KAI}`; ctx.textAlign = 'center';
-      ['爷', '爹', '娘', '安', '？'].forEach((ch, i) => ctx.fillText(ch, xs[i], 324));
+      ctx.fillStyle = '#9c261a'; ctx.textAlign = 'center';
+      if (isEn()) {
+        ctx.font = `bold 18px ${FONT_EN}`;
+        ['Grandpa', 'Dad', 'Mom', 'An', '?'].forEach((nm, i) => ctx.fillText(nm, xs[i], 324));
+      } else {
+        ctx.font = `bold 23px ${FONT_KAI}`;
+        ['爷', '爹', '娘', '安', '？'].forEach((ch, i) => ctx.fillText(ch, xs[i], 324));
+      }
     });
   }
   // 铜镜：照出的是七岁的孩子
@@ -630,7 +730,7 @@ G.Tex = (function () {
   function note() { return textCanvas(64, 48, (ctx, w, h) => { ctx.drawImage(paper(5), 0, 0, w, h); ctx.fillStyle = 'rgba(30,20,10,0.55)'; for (let i = 0; i < 4; i++) ctx.fillRect(10 + i * 12, 8, 3, 30); }); }
   function snow() { const w = 256; const n = fbm(w, w, 7, 32, 4); return paint(w, w, (x, y, i) => { const v = 225 + n[i] * 30; return [v, v, v + 4, 255]; }); }
 
-  return { stone, wood, plaster, lacquer, paper, cloth, tiles, plaque, ruleBoard, nameTag, couplet, bookCover,
+  return { stone, wood, plaster, lacquer, paper, cloth, tiles, plaque, ruleBoard, nameTag, couplet, bookCover, offerListTex,
     silhouette, lattice, inkScreen, mountains, flame, glowDot, person, tablet, portrait, kidDrawing, mirror, note, snow, lantern, candleBody, smoke,
     RULES, FONT_KAI, FONT_SONG };
 })();

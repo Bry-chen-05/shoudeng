@@ -15,9 +15,15 @@ G.World = {
     const aniso = renderer.capabilities.getMaxAnisotropy();
 
     // ---------- 工具 ----------
+    const langTexUpdaters = [];
     function tex(c, srgb = true) {
       const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping;
       if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(8, aniso); return t;
+    }
+    function langTex(makeFn) {
+      const t = tex(makeFn());
+      langTexUpdaters.push(() => { t.image = makeFn(); t.needsUpdate = true; });
+      return t;
     }
     function scaleBoxUV(g, w, h, d, unit) {
       const uv = g.attributes.uv; const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
@@ -263,7 +269,7 @@ G.World = {
       const oil = new T.Mesh(new T.CircleGeometry(0.105, 28), M.oil); oil.rotation.x = -Math.PI / 2; oil.position.y = 0.296; lg.add(oil); oldParts.push(oil);
       oldParts.push(cyl(0.004, 0.005, 0.03, M.ink, 0.03, 0.31, 0, { parent: lg, seg: 6 }));
       const fl = addFlame(lg, 0.03, 0.36, 0, 1.0);
-      const tm = plane(0.065, 0.17, std({ map: tex(X.nameTag(NAMES[i])), roughness: 0.6 }), 0, 0.085, 0.16, 0, { parent: lg }); tm.rotation.x = -0.18;
+      const tm = plane(0.065, 0.17, std({ map: langTex(() => X.nameTag(NAMES[i])), roughness: 0.6 }), 0, 0.085, 0.16, 0, { parent: lg }); tm.rotation.x = -0.18;
       cyl(0.14, 0.14, 0.4, new T.MeshBasicMaterial({ visible: false }), 0, 0.2, 0, { parent: lg, cast: false });   // 略放宽命灯点击判定，斜角不误点背后对联
       tag(lg, 'lamp' + i);
       refs.lamps.push({ group: lg, flame: fl, oldParts, pos: V(lx, 1.3, AZ - 0.12), iid: 'lamp' + i });
@@ -398,7 +404,8 @@ G.World = {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, 0.74, 0.05, M.woodL, sx * 0.19, 0.37, sz * 0.48, { parent: desk });
     const book = group(-0.02, 0.785, -0.12, desk); book.rotation.y = 0.12;
     box(0.22, 0.03, 0.3, M.pageEdge, 0, 0.015, 0, { parent: book });
-    box(0.225, 0.004, 0.305, std({ map: tex(X.bookCover()), roughness: 0.9 }), 0, 0.032, 0, { parent: book });
+    const bookTop = plane(0.225, 0.305, std({ map: langTex(() => X.bookCover()), roughness: 0.9 }), 0, 0.033, 0, 0, { parent: book });
+    bookTop.rotation.x = -Math.PI / 2;
     box(0.12, 0.025, 0.18, M.ink, 0.02, 0.797, 0.28, { parent: desk });
     tag(desk, 'registry'); col(W - 0.58, W, 1.55, 2.75);
     refs.deskPos = V(W - 0.32, 0.8, 2.03);
@@ -406,8 +413,15 @@ G.World = {
     // 规矩木板（正门东侧）：第 6 天撕掉第二条；第 7 天被风吹翻，露出背面的草稿
     const rb = group(1.95, 1.62, D - 0.03); rb.rotation.y = Math.PI;
     box(1.08, 0.9, 0.05, M.woodD, 0, 0, -0.01, { parent: rb });
-    const ruleFace = plane(1.0, 0.82, std({ map: tex(X.ruleBoard()), roughness: 0.85 }), 0, 0, 0.02, 0, { parent: rb });
+    const ruleFace = plane(1.0, 0.82, std({ map: langTex(() => X.ruleBoard()), roughness: 0.85 }), 0, 0, 0.02, 0, { parent: rb });
     const torn = plane(0.21, 0.64, M.woodL, 0.055, 0.02, 0.025, 0, { parent: rb }); prop('ruleTorn', torn, false);
+    const syncRuleTorn = () => {
+      const en = !!(window.G && G.I18N && G.I18N.isEn);
+      if (en) { torn.scale.set(3.8, 0.17, 1); torn.position.set(0, 0.09, 0.025); }
+      else { torn.scale.set(1, 1, 1); torn.position.set(0.055, 0.02, 0.025); }
+    };
+    syncRuleTorn();
+    langTexUpdaters.push(syncRuleTorn);
     tag(rb, 'rules'); refs.ruleBoard = rb; refs.rulesPos = V(1.95, 1.62, D);
     { const rl = new T.PointLight(0xffd29a, 0.9, 2.8, 2); rl.position.set(1.55, 2.1, D - 0.55); root.add(rl); }   // 门边木板上一点暖光：第一件事要找它，别藏在黑角落里
 
@@ -503,6 +517,8 @@ G.World = {
     // 长竹竿、铁钎、扫帚（放宽点击盒，移离箱盖，墙钉留在墙上不粘到手持铁钎）
     const poleG = group(-6.85, 1.45, 1.65); poleG.rotation.z = 0.1; prop('pole', poleG);
     cyl(0.02, 0.02, 3.0, M.bamboo, 0, 0, 0, { parent: poleG });
+    // 竿头缠着一圈浸满灯油、烤得发黑的旧麻布（第 6 天与内间铜钩焦麻丝呼应）
+    cyl(0.032, 0.028, 0.14, std({ color: 0x261c14, roughness: 0.92 }), 0, 1.41, 0, { parent: poleG, seg: 12 });
     box(0.24, 2.8, 0.24, new T.MeshBasicMaterial({ visible: false }), 0, 0, 0, { parent: poleG, cast: false });
     tag(poleG, 'pole');
     box(0.04, 0.06, 0.04, M.woodD, -5.25, 1.55, 2.58); box(0.04, 0.06, 0.04, M.woodD, -4.75, 1.55, 2.58);
@@ -619,7 +635,7 @@ G.World = {
     TAB.forEach((name, i) => {
       const tg = group(0, 0, 0); tg.position.copy(refs.tabletSlots[i]);
       tg.userData.old = [box(0.16, 0.05, 0.08, M.altar, 0, -0.22, 0, { parent: tg })];
-      tg.userData.face = plane(0.13, 0.42, std({ map: tex(X.tablet(name)), roughness: 0.5 }), 0, 0.02, 0.03, 0, { parent: tg });
+      tg.userData.face = plane(0.13, 0.42, std({ map: langTex(() => X.tablet(name)), roughness: 0.5 }), 0, 0.02, 0.03, 0, { parent: tg });
       tg.userData.old.push(box(0.14, 0.43, 0.04, M.altar, 0, 0.02, 0, { parent: tg }));
       tag(tg, 'tablet'); refs.tablets.push({ g: tg, name, slot: i });
     });
@@ -642,7 +658,7 @@ G.World = {
       cyl(0.07, 0.035, 0.04, M.bronze, 0, 0.15, 0, { parent: fifth }),
     ];
     refs.fifthOld = fifthOld;
-    const fifthPlate = plane(0.04, 0.09, std({ map: tex(X.nameTag('平')), roughness: 0.6 }), 0, 0.05, 0.065, 0, { parent: fifth });
+    const fifthPlate = plane(0.04, 0.09, std({ map: langTex(() => X.nameTag('平')), roughness: 0.6 }), 0, 0.05, 0.065, 0, { parent: fifth });
     refs.fifthFlame = addFlame(fifth, 0.01, 0.21, 0, 0.8);
     tag(niche, 'niche'); refs.nichePos = V(-0.4, 0.6, -5.22);
     refs.nicheOpen = 0; updaters.push((t, dt) => { nicheDoor.rotation.y += ((refs.nicheOpen ? -1.6 : 0) - nicheDoor.rotation.y) * Math.min(1, dt * 3); });
@@ -672,13 +688,8 @@ G.World = {
     };
     for (let i = 0; i < 4; i++) refs.offerItems.push(mkOffer(i));
     tag(offer, 'offerTable'); col(-1.15, 0.35, -5.05, -4.5);
-    // 祭单（墙上）
-    { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 384; const g = cv.getContext('2d'); g.drawImage(X.paper(91), 0, 0, 256, 384);
-      g.fillStyle = 'rgba(26,16,10,0.82)'; g.textAlign = 'center'; g.font = 'bold 34px "Kaiti SC", STKaiti, KaiTi, serif'; g.fillText('祭', 128, 52); g.fillText('单', 128, 90);
-      g.font = '30px "Kaiti SC", STKaiti, KaiTi, serif'; const cols = ['甜嘴先', '净水次', '香引路', '油续命'];
-      cols.forEach((t, i) => { [...t].forEach((ch, j) => g.fillText(ch, 196 - i * 46, 150 + j * 40)); });
-      g.fillStyle = 'rgba(120,20,12,0.7)'; g.fillRect(150, 312, 46, 46); g.fillStyle = 'rgba(240,220,200,0.9)'; g.font = '26px serif'; g.fillText('沈', 173, 345);
-      tag(plane(0.4, 0.6, std({ map: tex(cv), roughness: 0.9 }), -2.58, 1.6, -4.4, Math.PI / 2), 'offerList'); }
+    // 祭单（墙上：随语言动态切换中/英）
+    tag(plane(0.4, 0.6, std({ map: langTex(() => X.offerListTex()), roughness: 0.9 }), -2.58, 1.6, -4.4, Math.PI / 2), 'offerList');
     // 内间：铜镜、暗格背面
     const mirrorG = group(-1.6, 0, -7.05);
     box(0.08, 1.0, 0.08, M.woodD, 0, 0.5, 0, { parent: mirrorG });
@@ -702,6 +713,14 @@ G.World = {
     // 嵌墙木框 + 北斗七星木匣（略微内嵌进墙体，消除悬浮感）
     box(0.58, 0.52, 0.06, M.woodD, -0.4, 0.6, -5.81);
     const nicheBack = box(0.5, 0.45, 0.18, M.woodD, -0.4, 0.6, -5.86); tag(nicheBack, 'nicheBack'); refs.nicheBack = nicheBack;
+    // 第 7 天：后堂内间北斗木匣下方暗缝里的生锈井锁钥匙（裹着旧灯芯纸条；判定盒略向内间突出免遮挡）
+    const wellKeyG = group(-0.4, 0.28, -5.98); prop('wellKey', wellKeyG, false);
+    const rustIron = std({ color: 0x4a3426, metalness: 0.55, roughness: 0.72 });
+    plane(0.11, 0.08, noteTex, 0, 0.005, -0.02, 0, { parent: wellKeyG }).rotation.x = -Math.PI / 2;
+    box(0.10, 0.012, 0.025, rustIron, 0, 0.015, -0.02, { parent: wellKeyG });
+    cyl(0.022, 0.022, 0.012, rustIron, -0.055, 0.015, -0.02, { parent: wellKeyG, seg: 12 });
+    box(0.45, 0.38, 0.38, new T.MeshBasicMaterial({ visible: false }), 0, 0.05, -0.10, { parent: wellKeyG, cast: false });
+    tag(wellKeyG, 'wellKey');
     const hall2 = new T.PointLight(0xffb070, 1.0, 5, 2); hall2.position.set(-0.4, 2.4, -4.4); root.add(hall2); refs.hall2Light = hall2;
     const innerL = new T.PointLight(0xd0c0a0, 0.5, 3.5, 2); innerL.position.set(0.5, 2.2, -6.6); root.add(innerL); refs.innerLight = innerL;
     // 阁楼检修口与梯子
@@ -771,6 +790,12 @@ G.World = {
     cyl(0.55, 0.6, 0.62, M.grey, 0, 0.31, 0, { parent: well, seg: 24 });
     cyl(0.42, 0.42, 0.63, M.black, 0, 0.32, 0, { parent: well, seg: 24, cast: false });
     const slab = box(1.0, 0.1, 0.9, M.grey, 0.05, 0.67, 0, { parent: well }); slab.rotation.y = 0.2; refs.slab = slab;
+    // 第 7 天：压在井口石板上的生锈铁链与旧铜锁
+    const wellChain = group(0.05, 0.73, 0, well); wellChain.rotation.y = 0.2; prop('wellChain', wellChain, false);
+    const chainIron = std({ color: 0x3b2c24, metalness: 0.65, roughness: 0.75 });
+    box(1.02, 0.032, 0.045, chainIron, 0, 0, 0, { parent: wellChain });
+    box(0.045, 0.032, 0.92, chainIron, 0, 0, 0, { parent: wellChain });
+    box(0.08, 0.07, 0.05, M.brass, 0.06, 0.03, 0.44, { parent: wellChain });
     tag(well, 'well'); col(-2.25, -0.95, 5.75, 7.05);
     refs.slabOpen = 0; updaters.push((t, dt) => { slab.position.x += ((refs.slabOpen ? 0.75 : 0.05) - slab.position.x) * Math.min(1, dt * 2); slab.position.y += ((refs.slabOpen ? 0.35 : 0.67) - slab.position.y) * Math.min(1, dt * 2); });
     // 大香炉
@@ -1321,7 +1346,7 @@ G.World = {
       heldModel(id) {
         const H = { candles: [refs.incenseBundle || props.cabCandles, 1.0, [0.5, -1.15, 0.2], [0, 0, 0]], broom: [props.broom, 0.42, [0.25, 0.2, 0.55], [0, -0.28, 0]],
           pole: [props.pole, 0.3, [0.5, 0.3, -0.55], [0, 0, 0]], rod: [props.rod, 0.6, [0.3, -0.7, 0.45], [0, 0, 0]],
-          key: [props.key, 2.4, [1.1, 0.5, 0.3], [0, 0, 0]], smallKey: [props.key, 1.7, [1.1, 0.5, 0.3], [0, 0, 0]] }[id];
+          key: [props.key, 2.4, [1.1, 0.5, 0.3], [0, 0, 0]], smallKey: [props.key, 1.7, [1.1, 0.5, 0.3], [0, 0, 0]], wellKey: [props.key, 2.1, [1.1, 0.5, 0.3], [0, 0, 0]] }[id];
         if (!H || !H[0]) return null;
         const [src, s, rot, off] = H, g = new T.Group(), c = src.clone(true);
         c.position.set(off[0], off[1], off[2]); c.rotation.set(rot[0], rot[1], rot[2]); c.scale.multiplyScalar(s); c.visible = true;
@@ -1339,6 +1364,7 @@ G.World = {
         if (refs.hand) { refs.hand.userData.out = !!out; refs.hand.userData.light.intensity = out ? 0 : refs.hand.userData.base; }
       },
       loadAssets, set, show(id, v) { if (props[id]) props[id].visible = v; }, setLight, shadow,
+      refreshLangTextures() { for (const fn of langTexUpdaters) fn(); },
     };
   }
 };

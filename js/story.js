@@ -31,7 +31,11 @@ G.Story = function (world, player, camera) {
     evening: "天快黑了。想看的再四处看看；看完了，就回东厢睡觉",
     free: '四处看看',
   };
-  function give(id, name) { S.items[id] = name; A.unlock(); UI.toast(`<b>获得</b>　${name}`); renderInv(); }
+  function give(id, name) {
+    S.items[id] = name; A.unlock();
+    const nm = G.I18N ? G.I18N.t(name) : name;
+    UI.toast(`<b>获得</b>　${nm}`); renderInv();
+  }
   function take(id) { delete S.items[id]; renderInv(); }
   const has = id => !!S.items[id];
   function renderInv() {
@@ -42,7 +46,10 @@ G.Story = function (world, player, camera) {
   function clue(id) {
     const d = day(); const key = d.n + ':' + id; if (S.clues[key] || !d.clues[id]) return;
     S.clues[key] = true; A.clue();
-    UI.toast(`<b>◆ 记下一条线索</b>「${d.clues[id].t}」　今天 ${todayClues()}/5　<span class="dim">按 J 查看</span>`);
+    const ct = G.I18N ? G.I18N.t(d.clues[id].t) : d.clues[id].t;
+    UI.toast(G.I18N && G.I18N.isEn
+      ? `<b>◆ Clue Logged</b> "${ct}" · Today ${todayClues()}/5 · <span class="dim">Press J</span>`
+      : `<b>◆ 记下一条线索</b>「${ct}」　今天 ${todayClues()}/5　<span class="dim">按 J 查看</span>`);
     if (d.onClue) d.onClue(C, id);
   }
   const todayClues = () => Object.keys(S.clues).filter(k => k.startsWith(S.day + ':')).length;

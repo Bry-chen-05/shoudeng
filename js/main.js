@@ -76,7 +76,7 @@ window.G = window.G || {};
   scene.add(camera);
   const hand = null; // 手持烛台已去掉（挡视线）：改由各房间里的蜡烛照亮
   // 手里拿着的东西：画面右下角（香烛、扫帚、竹竿、铁钎、钥匙），走路时轻轻晃
-  const HELD_IDS = ['candles', 'broom', 'pole', 'rod', 'key', 'smallKey'];
+  const HELD_IDS = ['candles', 'broom', 'pole', 'rod', 'key', 'smallKey', 'wellKey'];
   const heldG = new T.Group(); heldG.position.set(0.24, -0.22, -0.46); camera.add(heldG); let heldId = null;
   function updateHeld() {
     const items = Object.keys(story.S.items); const want = items.reverse().find(k => HELD_IDS.includes(k)) || null;   // 最后拿到的那件

@@ -41,6 +41,7 @@
     overturned: { s: [-1.45, -4.6], l: [-1.3, 1.25, -5.22] }, niche: { s: [-1.45, -4.6], l: [-0.4, 0.68, -5.22] },
     innerCurtain: { s: [1.9, -4.3], l: [1.875, 1.6, -5.62] }, hatch: { s: [-1.6, -4.45], l: [-1.6, 3.8, -3.97] },
     mirror: { s: [-1.0, -6.6], l: [-1.6, 1.3, -7.0] }, nicheBack: { s: [-0.4, -6.6], l: [-0.4, 0.6, -5.86] },
+    wellKey: { s: [-0.4, -6.6], l: [-0.4, 0.28, -5.98] },
     well: { s: [-0.5, 5.5], l: [-1.5, 0.6, 6.3] }, burner: { s: [0.6, 5.6], l: [1.4, 0.7, 6.5] }, snowYard: { s: [0, 5.0], l: [0, 0, 6.0] },
     gateCouplet: { s: [0.8, 7.6], l: [1.25, 1.6, 8.58] }, yardLadder: { s: [2.4, 5.2], l: [3.1, 1.3, 5.2] },
     coat: { s: [-0.8, -6.2], l: [-0.8, AY + 0.4, -6.9], attic: 1 }, ashJar: { s: [1.2, -5.9], l: [1.2, AY + 0.2, -6.6], attic: 1 },
@@ -206,7 +207,7 @@
       await act('broom'); await act('underAltar'); await until(() => S.step === 'trunk', 5000); await idle();
       await act('underAltar'); await sleep(2500); await click('#scis', 2500); await closeP();
       await act('window'); await clue('laugh'); await idle();
-      await act('trunk'); await sleep(2500); await click('#flip', 2500); await closeP(); await idle();
+      await act('trunk'); await sleep(700); await lock('05'); await sleep(2500); await click('#flip', 2500); await closeP(); await idle();
     },
     async 5() {
       await measure(); await until(() => S.step === 'chest', 30000);
@@ -218,7 +219,7 @@
     },
     async 6() {
       await measure(); await until(() => S.step === 'pole', 30000);
-      await act('pole'); await act('innerCurtain'); await until(() => S.step === 'inner', 4000); await sleep(1200);
+      await act('pole'); await idle(); await act('innerCurtain'); await until(() => S.step === 'inner', 4000); await sleep(1200);
       await act('mirror'); await clue('cloth'); await idle();
       await act('nicheBack'); await sleep(700);
       for (let i = 0; i < 7; i++) { const g = document.querySelector(`.b-star[data-id="${i}"]`); if (g) g.dispatchEvent(new MouseEvent('click', { bubbles: true })); await sleep(160); }
@@ -230,7 +231,10 @@
     },
     async 7() {
       await measure(); await until(() => S.step === 'well', 30000);
-      await act('rod'); await act('well'); await sleep(2500);
+      await act('wellKey'); await sleep(1200); await closeP(); await idle();
+      await act('rod');
+      await act('well'); await sleep(1000); await idle();
+      await act('well'); await sleep(2500);
       for (let i = 0; i < 4; i++) {        // 井底碎纸：拼成“我不想走。”
         const want = ['我', '不', '想', '走。'][i], bs = [...document.querySelectorAll('.mend-piece')]; if (!bs.length) break;
         const j = bs.findIndex(b => b.querySelector('.m-ch').textContent.trim() === want);
