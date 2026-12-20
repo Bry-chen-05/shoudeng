@@ -59,7 +59,7 @@ G.Story = function (world, player, camera) {
     UI.openPanel(`<h2>${o.title}</h2><p class="dim center">${o.desc || ''}</p>${o.plate ? `<div class="plate">${o.plate}</div>` : ''}
       <div class="lock" id="lock">${v.map((_, i) => dial(i)).join('')}</div>
       <div class="center"><button class="act" id="pull">${o.btn || '打开'}</button></div>
-      <p class="dim center small">卡住了，可以去问问${o.helper || day().helper || '祖父'}。</p>`, 'metal');
+      <p class="dim center small">${(() => { const who = o.helper || day().helper || '祖父'; return G.I18N && G.I18N.isEn ? `Stuck? Ask ${G.I18N.t(who)}.` : `卡住了，可以去问问${who}。`; })()}</p>`, 'metal');
     document.querySelectorAll('.dial button').forEach(b => b.onclick = () => {
       const i = +b.dataset.d; v[i] = (v[i] + (+b.dataset.s) + 10) % 10; document.getElementById('d' + i).textContent = dig(v[i]); A.tick();
     });
@@ -125,14 +125,13 @@ G.Story = function (world, player, camera) {
       box.innerHTML = `<svg viewBox="0 0 490 250" class="beidou-svg">
         <defs><radialGradient id="bgG" cx="50%" cy="50%" r="60%"><stop offset="0%" stop-color="#2c1d12"/><stop offset="100%" stop-color="#140c08"/></radialGradient></defs>
         <rect x="4" y="4" width="482" height="242" rx="6" fill="url(#bgG)" stroke="#7c5e34" stroke-width="2"/>
-        <path d="M74,122 L96,190 L184,194 L194,124 L268,106 L342,82 L422,112" fill="none" stroke="rgba(220,180,105,0.16)" stroke-width="2" stroke-dasharray="5 5"/>
         ${lines}${dots}
       </svg>`;
       box.querySelectorAll('.b-star').forEach(el => el.onclick = () => {
         if (solved) return;
         const id = +el.dataset.id;
         if (seq.includes(id)) return;
-        const fwdOk = seq.length === 0 ? (id === 0 || id === 6) : (seq[0] === 0 ? id === seq.length : id === 6 - seq.length);
+        const fwdOk = id === seq.length;   // 起于斗口（天枢），终于杓尾（摇光）
         if (fwdOk) {
           seq.push(id); (A.chime || A.tick)(seq.length - 1); draw();
           if (seq.length === 7) {
@@ -146,9 +145,8 @@ G.Story = function (world, player, camera) {
       });
     };
     UI.openPanel(`<h2>北斗七星木匣</h2>
-      <p class="dim center">匣面嵌着七枚铜星，刻着一行小字：<span class="kai">「起于斗口或杓尾，依序连成北斗」</span></p>
-      <div id="beidouBox" class="beidou-wrap"></div>
-      <p class="dim small center">从「天枢」或「摇光」起手，沿勺形依次点亮七星连线。</p>`, 'metal');
+      <p class="dim center">匣面嵌着七枚铜星，刻着一行小字：<span class="kai">「起于斗口，终于杓尾」</span></p>
+      <div id="beidouBox" class="beidou-wrap"></div>`, 'metal');
     draw();
   }
   // 第 7 天：井底碎纸拼图 · 拼合撕碎的孩童字条（呼应主题 SHAPE UP）
@@ -202,7 +200,7 @@ G.Story = function (world, player, camera) {
       const q = (qRaw || '').toLowerCase().trim();
       if (!q) return '「……想问什么，就直说吧。」';
       // 线索触发专属质询回应
-      if (/药方|高热|未取|rx|prescription|fever|medicine/.test(q) && hasClue('rx')) {
+      if (/药方|高热|未取|rx|prescription|fever|medicine/.test(q) && hasClue('recipe')) {
         return n <= 5
           ? '「……你怎么翻到旧灯台底下了？那是十二年前的老方子，大雪封山，没取回来……别再提了。」'
           : '「腊月廿九那晚大雪封山，你娘连夜去镇上抓药……药方还没来得及抓，平儿就烧过去了……」';
@@ -210,7 +208,7 @@ G.Story = function (world, player, camera) {
       if (/长命锁|locket|charm/.test(q) && hasClue('lock')) {
         return '「那把长命锁……是平儿满月时我亲手打的。上面刻着一个“平”字，本想着保他平平安安长命百岁……」';
       }
-      if (/倒扣|牌位|沈平之位|reversed|tablet/.test(q) && hasClue('reversed')) {
+      if (/倒扣|牌位|沈平之位|reversed|tablet/.test(q) && hasClue('washed')) {
         return '「我把那块牌位倒扣着放了十二年……不敢让正面朝外。只要没人念出上面的名字，就好像平儿还活着……」';
       }
       if (/手帕|咳血|blood|handkerchief/.test(q) && hasClue('blood')) {
@@ -218,16 +216,21 @@ G.Story = function (world, player, camera) {
           ? '「沈德咳血了？……胡说，他只是冬夜着凉。你别在安儿面前乱讲！」'
           : '「沈德瞒着全家咳了半年血。安儿撞见了，傻孩子以为照着北斗借寿剪自己的灯芯就能救爹……」';
       }
-      if (/烫伤|棉袄|四千三百八十|burn|coat|4380/.test(q) && (hasClue('burns') || hasClue('coat'))) {
+      if (/烫伤|棉袄|四千三百八十|burn|coat|4380/.test(q) && (hasClue('burn') || hasClue('fit'))) {
         return '「她手背上那些灯油烫伤，攒了整整十二年。每天夜里偷偷剪下一寸灯芯接给你，从来没跟谁喊过一句疼……」';
       }
-      if (/平|我|谁|名字|阿平|who|ping|name|am i|ghost|dead|死/.test(q)) {
+      if (/后堂|帘|暗格|第五|镜|curtain|fifth|mirror|hidden lamp/.test(q)) {
+        if (n <= 2) return '「别往后堂去！祖宗要清静，供桌前面的活干完就早点歇着。」';
+        if (n <= 7) return '「……帘子后面暖和，是因为那里还点着一盏灯……内间的帘钩挂得高，你若真想看，就自己去看吧……」';
+        return '「牌位架底下的暗格里，第五盏灯亮了十二年。除夕夜拉开帘子，让全家人都看见吧……也该放手了。」';
+      }
+      if (/阿平|名字|我是谁|你是谁|是不是.*死|死了|鬼|who am i|my name|ghost|dead|am i/.test(q)) {
         if (n <= 4) return '「阿平？……不过是给你起的一个顺口名字。守祠的人，不问来处，管好供桌上的灯便是。」';
         if (n <= 7) return '「……咳……你的手怎么这么凉……别问了，别往镜子里看，替爷爷守着灯就好……」';
         return '「阿平……你就是沈平，是爷爷十二年前没留住的长孙。那年除夕你发着高烧，爷爷接受不了，才点了第五盏灯把你留下来……」';
       }
       if (/灯|芯|长|短|烧|剪|wick|lamp|oil|cut|flame|fire/.test(q)) {
-        if (n <= 3) return '「一人一盏，人在灯在。灯芯一寸不少，都有去处。你只管清早量准、记进名册，夜里的事别多打听。」';
+        if (n < 5 || (n === 5 && !R.chestOpen)) return '「一人一盏，人在灯在。灯芯一寸不少，都有去处。你只管清早量准、记进名册，夜里的事别多打听。」';
         if (n <= 7) return '「……人过一夜，灯自然短一分。可这几夜少的远不止那些……接过去的灯芯，有一半……终究还是被那盏灯吸走了……」';
         return '「哪有什么借寿……四盏灯少掉的每一寸，都喂进了牌位底下那盏小灯。再这么烧下去，除夕夜你娘的灯就撑不住了……」';
       }
@@ -255,7 +258,7 @@ G.Story = function (world, player, camera) {
         if (n <= 5) return '「沈德身子骨一向硬朗，冬日受了点风寒罢了。灯芯的事，我没叫他管。」';
         return '「他咳了血，安儿偷偷剪灯芯给他，他又偷偷剪回去给安儿……父子俩互相瞒着，反倒白白折了一半灯芯。」';
       }
-      if (/弟|安|小孩|窗|井|brother|boy|an|well|child/.test(q)) {
+      if (/弟|安儿|沈安|小孩|窗|井|brother|boy|\ban\b|well|child/.test(q)) {
         if (n <= 4) return '「安儿小，爱瞎跑爱瞎画。他若在窗外跟你搭话，别跟着他乱跑。」';
         return '「只有小孩子眼里干净，能看见你……他一直记挂着娘嘴里提过的那个哥哥。」';
       }
@@ -265,11 +268,11 @@ G.Story = function (world, player, camera) {
     };
     const pills = ['命灯与灯芯', '北斗借寿', '门口的规矩', '阿平是谁', '后堂与第五盏灯', '母亲与父亲'];
     const cluePills = [
-      hasClue('rx') ? ['没取的药方', '药方'] : null,
+      hasClue('recipe') ? ['没取的药方', '药方'] : null,
       hasClue('blood') ? ['带血的手帕', '手帕'] : null,
-      hasClue('burns') ? ['母亲手上的烫伤', '烫伤'] : null,
+      hasClue('burn') ? ['母亲手上的烫伤', '烫伤'] : null,
       hasClue('lock') ? ['长命锁', '长命锁'] : null,
-      hasClue('reversed') ? ['倒扣的牌位', '倒扣的牌位'] : null,
+      hasClue('washed') ? ['倒扣的牌位', '倒扣的牌位'] : null,
     ].filter(Boolean);
     const guardLab = en ? 'Guardedness' : '祖父戒心';
     UI.openPanel(`<h2>追问祖父</h2>
@@ -347,11 +350,9 @@ G.Story = function (world, player, camera) {
         deltaHtml = `<span class="m-delta ${cls}">${sign}${diff.toFixed(1)}${en ? '' : '寸'}</span>`;
       }
       return `<tr><td class="nm">${LAMP_NAMES[i]}</td><td class="rel">${LAMP_WHO[i]}</td>
-        <td class="val"><span class="m-bar-wrap"><span class="m-bar ${v <= 2.0 ? 'low' : ''}" style="width:${pct}%"></span>${pMark}</span><span class="ink">${fmt(v)}</span>${deltaHtml}</td></tr>`;
+        <td class="val"><span class="m-bar-wrap"><span class="m-bar ${v <= 2.0 ? 'low' : ''}" style="width:${pct}%"></span>${pMark}</span><span class="ink">${fmt(v)}</span></td></tr>`;
     }).join('');
-    const netSummary = prev ? `<p class="m-sum">${en
-      ? `Net change across 4 lamps last night: <b>-${netLoss.toFixed(1)} cun</b> (natural burn: 0.4 cun)`
-      : `昨夜四盏灯合计净少 <b>${netLoss.toFixed(1)} 寸</b>（四灯自然共烧 0.4 寸）`}</p>` : '';
+    const netSummary = '';   // 不替玩家算差值和净减：香烛柜（一夜所失）、木箱（四夜去向）要自己翻名册算
     A.tick();
     UI.openPanel(`<h2>量灯 · ${d.date}</h2><table class="reg"><tr><th>名</th><th>分</th><th>灯芯（满十寸${prev ? ' · 竖线为昨日' : ''}）</th></tr>${rows}</table>${netSummary}
       ${d.measureNote ? `<p class="note">${d.measureNote}</p>` : ''}<p class="dim small">数字已记进守祠名册（按 J 随时可查）。</p>`, 'paper', () => { afterMeasure(); });
@@ -441,7 +442,7 @@ G.Story = function (world, player, camera) {
         const ok = await new Promise(res => confirmPanel('睡下？', `今天还有 ${missing} 条线索没找到。睡下以后，今天的事就再也看不到了。`, '睡吧', '再看看', () => res(true), () => res(false)));
         if (!ok) return;
       }
-      const d = day(); api.locked = true; UI.clearSay(); setStep('sleep');
+      const d = day(); api.locked = true; UI.clearSay(true); setStep('sleep');   // 睡前把没说完的话收掉，但线索照记（以前会丢）
       W.set('east', 0); A.creak();                                    // 门在身后关上
       const snd = G.SOUND[d.n] || {}; A.setMood({ music: 'qin', wind: (snd.wind || 0) * 0.5 });
       try { W.setLight(G.LIGHT.night(d)); if (d.nightSetup) d.nightSetup(C); } catch (e) { console.error(e); }
@@ -672,7 +673,7 @@ G.Story = function (world, player, camera) {
       ${egg ? `<p>弟弟在名册上，一笔一画地补上了你的名字：沈平。</p><p>名册的最后一页，是十二年前一行歪歪扭扭的小字：</p><p class="kai big2">我想留下来。</p><p>现在，你可以走了。</p>`
             : `<p>第五盏灯灭了。</p><p>年初一的早上，四盏灯都还亮着。祠堂里再也没有人半夜剪灯芯。</p><p>名册上“阿平”那一页，墨迹慢慢淡了下去。</p>`}
       <p class="credit">配乐：《Zen Garden》 Silverman Sound（silvermansound.com），CC BY 4.0</p>
-      <p class="credit">配音：Qwen3-TTS-1.7B（外祖父十日病情递进配音、旁白）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）</p>
+      <p class="credit">配音：Qwen3-TTS-1.7B（祖父十日病情递进配音、旁白）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）</p>
       <div class="center"><button class="act" id="again">从头再玩</button></div></div>`, "ending");
     document.getElementById('again').onclick = () => { clearSave(); location.reload(); };
     clearSave();

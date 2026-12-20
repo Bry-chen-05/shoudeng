@@ -343,7 +343,6 @@ G.LIGHT = {
             c.S.flags.swept = true; c.take('broom'); c.W.show('broom', true); c.W.show('underStash', true); c.give('smallKey', '小钥匙'); c.step('trunk');
             c.narr('（扫帚碰到一个小布包：一把小剪刀，一把小钥匙，还有一张叠起来的画。是弟弟藏的。）', 4500);
             if (!c.S.clues[c.S.day + ':print']) c.narr('（供桌底下黑乎乎的。灰里有一个小小的手印——比弟弟的还小。）', 4000, () => c.clue('print'));
-            setTimeout(() => c.UI.toast('提示：还可以再看看供桌底下的小布包'), 2600);
             return;
           }
           if (c.S.flags.swept) {
@@ -448,7 +447,7 @@ G.LIGHT = {
         father: { t: '要拿就拿我的', d: '牌位前的蒲团还是温的。父亲刚刚跪过：“列祖列宗，要拿就拿我的，别拿安儿的。”' },
         bowlAgain: { t: '又摆上的小碗', d: '牌位前那只小碗又摆上了，碗边还有一点温热的米汤。' },
         cloth: { t: '镜布上的手印', d: '蒙着铜镜的布上，有一个小小的手印。' },
-        stars: { t: '木匣上的北斗', d: '牌位架背后那只嵌在墙里的木匣上，刻着北斗七星。' },
+        stars: { t: '木匣里的辅星', d: '牌位架背后的北斗木匣里，祖父在开阳旁边用朱笔添了一颗小星：“辅星藏在开阳后头。看得见它的人，留不住。”七星之外，还藏着一颗。' },
       },
       h: {
         pole: { p: c => c.S.step === 'pole' && !c.has('pole') ? '拿起 · 长竹竿' : null, use(c) { c.W.show('pole', false); c.give('pole', '长竹竿'); } },
@@ -461,7 +460,7 @@ G.LIGHT = {
           if (c.S.flags.beidouDone) { c.narr('（牌位架背后，一只木匣嵌在墙里，打不开。匣面上刻着北斗七星。）', 4000); return; }
           c.beidouPanel(() => {
             c.S.flags.beidouDone = true;
-            c.notePanel('北斗木匣夹缝', '<p>七星依次亮起，匣缝微微一松，露出一角泛黄的纸边——祖父的字：</p><p class="kai big2">北斗主死，七星借寿……乃老夫虚构。</p><p class="dim">木匣里空无一物，只藏着这句没写完的愧疚。</p>');
+            c.notePanel('北斗木匣', '<p>七星依次亮起，匣盖一松。里面是一张旧纸，画着北斗七星。开阳旁边，祖父用朱笔添了一颗小星，旁边一行小字：</p><p class="kai big2">辅星藏在开阳后头。<br>看得见它的人，留不住。</p><p class="dim">七星之外，还藏着一颗。</p>');
             c.clue('stars'); innerSeen(c);
           });
         } },
@@ -570,7 +569,7 @@ G.LIGHT = {
       h: {
         tablet: { p: c => c.S.step === 'tablets' ? '重新摆 · 牌位' : null, use(c) {
           const P = c.P, saved = { x: P.pos.x, z: P.pos.z, yaw: P.yaw, pitch: P.pitch, eye: P.eye };
-          c.orderPanel({ title: '重摆牌位（对照背板烟熏印子）', desc: '从左到右五个位置，点两块交换，上方 3D 牌位会实时滑动对准印子。', start: TAB_START.slice(), target: TAB_TARGET, render: tabletTile, dock: true,
+          c.orderPanel({ title: '重摆牌位', desc: '从左到右五个位置，点两块交换。', start: TAB_START.slice(), target: TAB_TARGET, render: tabletTile, dock: true,
             onOpen() { P.pos.set(-0.4, 0, -3.55); P.eye = 1.42; P.yaw = 0; P.pitch = -0.05; },
             onClose() { P.pos.set(saved.x, 0, saved.z); P.eye = saved.eye; P.yaw = saved.yaw; P.pitch = saved.pitch; },
             onSwap(cur) { c.R.tablets.forEach(tb => tb.slot = cur.indexOf(tb.name)); c.R.overturned.position.copy(c.R.tabletSlots[cur.indexOf('倒扣的牌位')]); },

@@ -339,6 +339,16 @@ G.I18N = (function () {
     '小布鞋里塞着一张撕成四片的旧纸，上面是孩子歪歪扭扭的字迹。点两片交换位置，把字拼完整。': 'Four torn paper scraps tumbled from the tiny cloth shoe. Swap pieces to restore the child\'s plea.',
     '我': 'I', '不': 'DON\'T', '想': 'WANNA', '走。': 'GO.',
     '重摆牌位（对照背板烟熏印子）': 'Align the Tablets (Match Soot Silhouettes)',
+    '重摆牌位': 'Restore the Tablets',
+    '从左到右五个位置，点两块交换。': 'Five places, left to right. Click two to swap them.',
+    '北斗木匣': 'The Big Dipper Box',
+    '七星依次亮起，匣盖一松。里面是一张旧纸，画着北斗七星。开阳旁边，祖父用朱笔添了一颗小星，旁边一行小字：': 'The seven stars light up one by one and the lid gives. Inside is an old sheet with the Big Dipper drawn on it. Beside Mizar, Grandfather had added a tiny star in red ink, with a line of small writing:',
+    '辅星藏在开阳后头。': 'Alcor hides behind Mizar.',
+    '看得见它的人，留不住。': 'Whoever can see it cannot be kept.',
+    '七星之外，还藏着一颗。': 'Beyond the seven stars, one more is hidden.',
+    '「起于斗口，终于杓尾」': '“Begin at the mouth of the Dipper, end at the tip of its handle.”',
+    '木匣里的辅星': 'The Hidden Star',
+    '牌位架背后的北斗木匣里，祖父在开阳旁边用朱笔添了一颗小星：“辅星藏在开阳后头。看得见它的人，留不住。”七星之外，还藏着一颗。': 'Inside the Dipper box behind the tablet rack, Grandfather had added a tiny star beside Mizar in red ink: “Alcor hides behind Mizar. Whoever can see it cannot be kept.” Beyond the seven stars, one more is hidden.',
     '从左到右五个位置，点两块交换，上方 3D 牌位会实时滑动对准印子。': 'Swap two cards below—watch the 3D wooden tablets slide across the soot marks above.',
     '高祖沈公德昌': 'Great-Great-Grandpa', '曾祖沈公仁和': 'Great-Grandpa', '曾祖母王氏': 'Great-Grandma', '祖母李氏': 'Grandma', '倒扣的牌位': 'Reversed Tablet',
     '纸条': 'Old Prescription',
@@ -910,7 +920,7 @@ G.I18N = (function () {
     ['名册的最后一页，是十二年前一行歪歪扭扭的小字：', 'On the last page lies a crooked note from twelve years ago:'],
     ['年初一的早上，四盏灯都还亮着。祠堂里再也没有人半夜剪灯芯。', 'On New Year\'s morning, all four lamps burn bright. No one cuts wicks at midnight anymore.'],
     ['配乐：《Zen Garden》 Silverman Sound（silvermansound.com），CC BY 4.0', 'Music: "Zen Garden" by Silverman Sound (CC BY 4.0)'],
-    ['配音：Qwen3-TTS-1.7B（外祖父十日病情递进配音、旁白）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）', 'Voice: Qwen3-TTS-1.7B (3-stage declining Elder & Narrator) + F5-TTS (AISHELL-3, Apache 2.0)'],
+    ['配音：Qwen3-TTS-1.7B（祖父十日病情递进配音、旁白）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）', 'Voice: Qwen3-TTS-1.7B (Grandfather in 3 declining stages, Narrator) + F5-TTS (AISHELL-3, Apache 2.0)'],
   ];
 
   function html(str) {
@@ -1035,7 +1045,7 @@ G.I18N = (function () {
       <h2>AI 全栈制作工艺说明</h2>
       <p><b>《寿灯 · 祠堂十日》</b>是一款结合中式民俗微恐叙事与全流程 AI 协作的 3D WebGL 密室解谜游戏（适配 <b>AI Browser Game Jam 6</b> 主题 <i>SHAPE UP</i>：修整命灯、对齐烟熏轮廓、点亮北斗星形、拼合碎纸记忆）。</p>
       <ul class="clues">
-        <li><b>十日病情三阶段渐进 AI 配音（本地 Qwen3-TTS-1.7B MLX）</b><span>全剧采用纯正标准普通话原生演绎，外祖父嗓音随命灯灯芯缩短按第 1～4 天（清瘦干哑）→ 第 5～7 天（卧病虚弱）→ 第 8～10 天（垂危嘶哑）三阶段自然递进。</span></li>
+        <li><b>十日病情三阶段渐进 AI 配音（本地 Qwen3-TTS-1.7B MLX）</b><span>全剧采用纯正标准普通话原生演绎，祖父嗓音随命灯灯芯缩短按第 1～4 天（清瘦干哑）→ 第 5～7 天（卧病虚弱）→ 第 8～10 天（垂危嘶哑）三阶段自然递进。</span></li>
         <li><b>Blender Python 程序化 3D 建模与 Cycles PBR 烘焙</b><span>青铜八卦古镜、莲座命灯、宣德铜炉、编织蒲团、铜包角木箱与北斗木匣均由 Python 脚本建模烘焙导出轻量 GLB。</span></li>
         <li><b>零依赖 WebGL 渲染、自由追问与中英双语</b><span>纯前端 Three.js + HDR Bloom/ACES 电影调色，内置免 Key 东厢语义追问系统与完整中英双语字幕切换。</span></li>
       </ul>
@@ -1046,7 +1056,8 @@ G.I18N = (function () {
   return {
     get lang() { return lang; },
     get isEn() { return lang === 'en'; },
-    set(v) { lang = v === 'en' ? 'en' : 'zh'; try { localStorage.setItem(KEY, lang); } catch (e) {} applyStaticDOM(); },
+    set(v) { lang = v === 'en' ? 'en' : 'zh'; try { localStorage.setItem(KEY, lang); } catch (e) {} applyStaticDOM();
+      for (const id of ['subtitle', 'tip', 'toast']) { const el = document.getElementById(id); if (el) { el.classList.remove('show'); if (id !== 'toast') el.innerHTML = ''; } } },   // 旧语言的字幕不留在屏幕上
     toggle() { this.set(lang === 'en' ? 'zh' : 'en'); },
     digit(n) { return lang === 'en' ? String(n) : '〇一二三四五六七八九十'[n]; },
     t, html, applyStaticDOM, showAICraft,

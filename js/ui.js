@@ -76,7 +76,7 @@ G.UI = (function () {
   return {
     say(who, text, dur, cb) { add({ who, text, dur, cb }); },
     narr(text, dur, cb) { add({ who: null, text, dur, cb }); },
-    clearSay() { interruptCurrent(false); },
+    clearSay(runCbs) { interruptCurrent(!!runCbs); },   // runCbs：被打断的台词后面挂着的事（记线索、推进步骤）照样悄悄做完
     toast(text) {
       const el = $('toast'); el.innerHTML = G.I18N ? G.I18N.html(text) : text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     },

@@ -35,12 +35,12 @@
     dinner: { s: [1.25, 0.9], l: [0.3, 0.75, 0.9] },
     grandpa: { s: [5.2, 0.4], l: [5.5, 1.1, -0.35] }, bedding: { s: [4.4, 1.7], l: [5.4, 0.1, 2.0] }, chest: { s: [5.6, 0.75], l: [6.35, 0.4, 0.75] },
     cabinet: { s: [-5.9, 0.6], l: [-6.6, 1.0, 0.6] }, oldLamp: { s: [-5.25, -0.2], l: [-5.25, 1.0, -1.0] }, basket: { s: [-4.65, -0.2], l: [-4.65, 0.9, -1.0] },
-    pole: { s: [-6.1, 1.9], l: [-6.8, 1.3, 2.4] }, rod: { s: [-5.0, 1.9], l: [-5.0, 1.5, 2.58] }, broom: { s: [-4.3, 1.7], l: [-3.95, 0.7, 2.35] }, trunk: { s: [-6.1, 1.35], l: [-6.1, 0.4, 2.1] },
+    pole: { s: [-6.0, 1.3], l: [-6.85, 1.45, 1.65] }, rod: { s: [-5.0, 1.9], l: [-5.0, 1.5, 2.58] }, broom: { s: [-4.3, 1.7], l: [-3.95, 0.7, 2.35] }, trunk: { s: [-6.1, 1.35], l: [-6.1, 0.4, 2.1] },
     offerList: { s: [-1.9, -4.2], l: [-2.58, 1.6, -4.4] }, offerTable: { s: [-0.4, -3.95], l: [-0.4, 0.75, -4.78] },
     bowl: { s: [-1.45, -4.6], l: [-1.25, 1.05, -5.12] }, tablet: { s: [-0.4, -3.95], l: [-0.4, 1.25, -5.22] },
     overturned: { s: [-1.45, -4.6], l: [-1.3, 1.25, -5.22] }, niche: { s: [-1.45, -4.6], l: [-0.4, 0.68, -5.22] },
     innerCurtain: { s: [1.9, -4.3], l: [1.875, 1.6, -5.62] }, hatch: { s: [-1.6, -4.45], l: [-1.6, 3.8, -3.97] },
-    mirror: { s: [-1.0, -6.6], l: [-1.6, 1.3, -7.0] }, nicheBack: { s: [-0.4, -6.6], l: [-0.4, 0.6, -5.95] },
+    mirror: { s: [-1.0, -6.6], l: [-1.6, 1.3, -7.0] }, nicheBack: { s: [-0.4, -6.6], l: [-0.4, 0.6, -5.86] },
     well: { s: [-0.5, 5.5], l: [-1.5, 0.6, 6.3] }, burner: { s: [0.6, 5.6], l: [1.4, 0.7, 6.5] }, snowYard: { s: [0, 5.0], l: [0, 0, 6.0] },
     gateCouplet: { s: [0.8, 7.6], l: [1.25, 1.6, 8.58] }, yardLadder: { s: [2.4, 5.2], l: [3.1, 1.3, 5.2] },
     coat: { s: [-0.8, -6.2], l: [-0.8, AY + 0.4, -6.9], attic: 1 }, ashJar: { s: [1.2, -5.9], l: [1.2, AY + 0.2, -6.6], attic: 1 },
@@ -141,7 +141,10 @@
     await sleep(1200);
   }
   const clue = (id, max = 30000) => until(() => S.clues[S.day + ':' + id], max);
-  async function measure() { await idle(); await read('lamp1', 3200); await idle(); }
+  async function measure() {   // 刚醒来的镜头动画会抢视角，量不上就再量（最多 4 次）
+    await idle();
+    for (let k = 0; k < 4 && !S.measuredToday; k++) { await until(() => !M.story.locked, 8000); await sleep(700); await read('lamp1', 3200); await idle(); }
+  }
   async function boy(confirm) {
     if (!await until(() => R.boyWindow.on, 20000)) { log('弟弟没出现'); return; }
     await act('window');
@@ -217,7 +220,9 @@
       await measure(); await until(() => S.step === 'pole', 30000);
       await act('pole'); await act('innerCurtain'); await until(() => S.step === 'inner', 4000); await sleep(1200);
       await act('mirror'); await clue('cloth'); await idle();
-      await act('nicheBack'); await clue('stars'); await idle();
+      await act('nicheBack'); await sleep(700);
+      for (let i = 0; i < 7; i++) { const g = document.querySelector(`.b-star[data-id="${i}"]`); if (g) g.dispatchEvent(new MouseEvent('click', { bubbles: true })); await sleep(160); }
+      await clue('stars'); await closeP(); await idle();
       await act('tablet'); await clue('father'); await idle();
       await act('bowl'); await clue('bowlAgain'); await idle();
       await act('rules'); await until(() => S.step === 'evening', 5000); await idle();
@@ -225,7 +230,13 @@
     },
     async 7() {
       await measure(); await until(() => S.step === 'well', 30000);
-      await act('rod'); await act('well'); await sleep(2500); await click('#tally', 2500); await closeP(); await idle();
+      await act('rod'); await act('well'); await sleep(2500);
+      for (let i = 0; i < 4; i++) {        // 井底碎纸：拼成“我不想走。”
+        const want = ['我', '不', '想', '走。'][i], bs = [...document.querySelectorAll('.mend-piece')]; if (!bs.length) break;
+        const j = bs.findIndex(b => b.querySelector('.m-ch').textContent.trim() === want);
+        if (j >= 0 && j !== i) { bs[i].click(); await sleep(150); document.querySelectorAll('.mend-piece')[j].click(); await sleep(350); }
+      }
+      await sleep(1500); await click('#tally', 2500); await closeP(); await idle();
       await read('rules', 3800);
       await act('offerList'); await clue('smallShadow'); await idle();
       await act('tablet'); await clue('mother'); await idle();

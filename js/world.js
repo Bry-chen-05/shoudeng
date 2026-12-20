@@ -561,8 +561,8 @@ G.World = {
       bedMound.visible = g.mode === 'lie';
       gpSit.position.x = -0.3 + Math.sin(t * 0.5) * 0.01; gpLie.position.y = 0.82 + Math.sin(t * 1.2) * 0.008;
     });
-    const gpHit = box(1.85, 1.7, 0.9, new T.MeshBasicMaterial({ visible: false }), -0.15, 0.95, 0.05, { parent: bed, cast: false });
-    tag(gpHit, 'grandpa'); col(4.45, 6.95, -1.35, -0.25);
+    const gpHit = box(1.85, 1.7, 1.02, new T.MeshBasicMaterial({ visible: false }), -0.15, 0.95, 0.1, { parent: bed, cast: false });   // 前面要比床帐多出几公分：以前和床帐同一个面，准星常常先打到床帐，叫不应祖父
+    tag(bed, 'grandpa'); tag(gpHit, 'grandpa'); col(4.45, 6.95, -1.35, -0.25);
     const bedLamp = new T.PointLight(0xffb060, 3.0, 5, 2); bedLamp.position.set(5.5, 1.1, -1.15); root.add(bedLamp); refs.bedLamp = bedLamp;
     // 你的铺盖
     const mat = group(5.6, 0, 2.0);
