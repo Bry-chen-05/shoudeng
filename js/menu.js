@@ -37,6 +37,7 @@ G.Menu = (function () {
     else if (act === 'chapters') page('chapters');
     else if (act === 'lang') { if (G.I18N) G.I18N.toggle(); }
     else if (act === 'settings') { syncSliders(); page('settings'); }
+    else if (act === 'quality') { if (G.setQuality) G.setQuality(G.getQuality() === 'low' ? 'high' : 'low', true); }
     else if (act === 'keys') page('keys');
     else if (act === 'back') page('main');
     else if (act === 'quit') {

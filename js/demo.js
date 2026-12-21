@@ -168,8 +168,7 @@
       await sleep(5500); await idle();
       await read('rules', 3800); await idle();
       for (let i = 0; i < 4; i++) await read('lamp' + i, 1900);
-      await until(() => S.flags.boy === 'shown', 8000); await idle();
-      await act('screen'); await clue('face'); await idle();
+      await until(() => S.flags.boy === 'gone', 15000); await clue('face'); await idle();   // 屏风后的小孩现在自己出声，不用去点
       await act('registry'); await sleep(1200); await click('#blot', 1500); await click('#btnSign', 3600); await closeP(); await idle();
       await read('rules', 4200);
       await act('curtain'); await clue('warm'); await idle();

@@ -130,7 +130,7 @@ G.LIGHT = {
             ? '<p class="note">……这字。横折的那一下往里勾，“不”字的点总是落得很重。和你在名册上签的“阿平”，是同一个人的笔迹。</p>'
             : '<p class="dim">墨色发黑，少说也写了十几年了。</p>'));
           if (c.S.signed) c.clue('hand');
-          if (c.S.step === 'rules') { c.step('lamps'); setTimeout(() => { c.g('看完了？供桌上四盏命灯，一人一盏，人在灯在。'); c.g('每天早上头一件事，量灯芯。'); }, 500); }
+          if (c.S.step === 'rules') { c.step('lamps'); setTimeout(() => { c.g('看完了？供桌上四盏命灯，一人一盏，人在灯在。'); c.g('每天早上头一件事，量灯芯。', null, () => setTimeout(() => boyBehindScreen(c), 1500)); }, 500); }
         } },
         lamp: { p: (c, i) => (c.S.step === 'lamps' || c.S.step === 'rules') ? `${c.S.flags.lampsSeen[i] ? '看看' : '量灯芯'} · ${['沈老', '沈德', '柳氏', '沈安'][i]}的命灯` : null, use(c, i) {
           const L = c.day.lamps[i], nm = ['沈老', '沈德', '柳氏', '沈安'][i];
@@ -141,7 +141,7 @@ G.LIGHT = {
             c.S.flags.lampsSeen[i] = 1; c.A.tick(); c.refresh();
             if (c.S.flags.lampsSeen.every(Boolean) && c.S.step === 'lamps') {
               c.step('record');
-              setTimeout(() => { c.g('量完了？名册在东墙边的案几上，把数儿记上，再签上你的名字。'); c.R.boyOpacity = 1; c.S.flags.boy = 'shown'; c.narr('（屏风那边，好像有什么东西动了一下。）', 3200); }, 600);
+              setTimeout(() => { c.g('量完了？名册在东墙边的案几上，把数儿记上，再签上你的名字。'); }, 600);
             }
           }
         } },
@@ -178,12 +178,7 @@ G.LIGHT = {
           c.narr('（布帘很厚，底下透出一点暖黄的光。你把手伸过去，帘子后面是暖的，比前堂暖和得多。）', 4800);
           c.g('别往后堂去！……祖宗要清静。'); c.clue('warm');
         } },
-        screen: { p: c => c.S.flags.boy === 'shown' ? '看看 · 屏风后面' : null, use(c) {
-          c.S.flags.boy = 'gone';
-          c.say('屏风后的小孩', '你是新来的哥哥？……');
-          c.say('屏风后的小孩', '你脸上好像有雾，我看不清。', 3200, () => { c.R.boyOpacity = 0; c.A.patter(); });
-          c.narr('（影子一溜烟跑了，只剩一串小小的脚步声。）'); c.clue('face');
-        } },
+        screen: { p: c => c.S.flags.boy === 'shown' ? '看看 · 屏风后面' : null, use(c) { boyBehindScreen(c); } },
         plaque: { p: () => '看看 · “福寿绵延”匾', use(c) {
           c.narr('（匾上四个金字：福寿绵延。字是从右往左读的。）');
           if (!c.S.flags.plaque) { c.S.flags.plaque = 1; c.g('那块匾啊……老辈人说，北斗主死，人的寿数都记在北斗星上。'); c.g('诚心的人，能把自己的寿，借给至亲……'); c.g('……', 2200); c.g('行了，干活吧。', 2400, () => c.clue('beidou')); }
@@ -767,6 +762,15 @@ G.LIGHT = {
       }
     });
     document.getElementById('lockBtn').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">箱底压着一把孩子戴的长命锁，锁上刻着一个“平”字。</p>'); c.clue('lock'); };
+  }
+  // 第 1 天：屏风后的小孩。读完门口规矩、祖父交代完量灯，他就自己在屏风后出声（第一处怪事提前到开场两三分钟内）
+  function boyBehindScreen(c) {
+    if (c.S.day !== 1 || c.S.flags.boy === 'gone') return;
+    c.S.flags.boy = 'gone'; c.R.boyOpacity = 1;
+    c.narr('（屏风那边，好像有什么东西动了一下。）', 2600);
+    c.say('屏风后的小孩', '你是新来的哥哥？……');
+    c.say('屏风后的小孩', '你脸上好像有雾，我看不清。', 3200, () => { c.R.boyOpacity = 0; c.A.patter(); });
+    c.narr('（影子一溜烟跑了，只剩一串小小的脚步声。）'); c.clue('face');
   }
   function innerSeen(c) { if (c.S.step === 'inner') { c.step('tear'); setTimeout(() => c.g('……门口那几条规矩……有一条……是骗人的……'), 1500); } }
   function eggReady(c) { return c.totalClues() >= c.TOTAL(); }

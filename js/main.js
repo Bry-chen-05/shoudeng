@@ -115,9 +115,30 @@ window.G = window.G || {};
   let ftAvg = 16, ftCheck = 0;
   function adapt(dt) {
     ftAvg += (dt * 1000 - ftAvg) * 0.05; ftCheck += dt;
+    autoQuality(dt);
     if (ftCheck > 3 && ftAvg > 24 && dpr > 1.0) { dpr = Math.max(1.0, dpr - 0.25); renderer.setPixelRatio(dpr); if (composer) { composer.setPixelRatio(dpr); composer.setSize(innerWidth, innerHeight); } ftCheck = 0; ftAvg = 16; }
   }
-  G.perf = () => ({ fps: Math.round(1000 / ftAvg), dpr, calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+  // ---------- 画质：高 / 低（低：关辉光、关投影、分辨率最多 1 倍）。低配电脑掉到 30 帧以下会自动切到低，暂停菜单里也能手动切 ----------
+  const QKEY = 'shoudeng.quality';
+  let quality = (() => { try { return localStorage.getItem(QKEY) || 'high'; } catch (e) { return 'high'; } })(), qualityByUser = (() => { try { return !!localStorage.getItem(QKEY); } catch (e) { return false; } })();
+  let slowFor = 0;
+  function setQuality(q, byUser) {
+    quality = q === 'low' ? 'low' : 'high';
+    if (byUser) { qualityByUser = true; try { localStorage.setItem(QKEY, quality); } catch (e) {} }
+    const low = quality === 'low';
+    if (G.bloom) G.bloom.enabled = !low;
+    if (renderer.shadowMap.enabled === low) { renderer.shadowMap.enabled = !low; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+    dpr = low ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, 1.5); renderer.setPixelRatio(dpr); if (composer) { composer.setPixelRatio(dpr); composer.setSize(innerWidth, innerHeight); }
+    const b = $('qualityBtn'); if (b) b.textContent = G.I18N && G.I18N.isEn ? (low ? 'Graphics: Low' : 'Graphics: High') : (low ? '画质：低' : '画质：高');
+  }
+  G.setQuality = setQuality; G.getQuality = () => quality;
+  if (quality === 'low') setQuality('low');
+  function autoQuality(dt) {
+    if (quality === 'low' || qualityByUser || !started || G.cineActive) { slowFor = 0; return; }
+    if (dpr <= 1.0 && ftAvg > 34) slowFor += dt; else slowFor = 0;
+    if (slowFor > 4) { setQuality('low'); slowFor = 0; UI.toast(G.I18N && G.I18N.isEn ? 'Switched to low graphics for smoother play (Space → Settings to change).' : '画面有点卡，已自动切到低画质（空格 → 设置 里可以改回）。'); }
+  }
+  G.perf = () => ({ fps: Math.round(1000 / ftAvg), dpr, quality, calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight);

@@ -84,7 +84,7 @@ G.Cine = (function () {
   function end() {
     active = false; G.cineActive = false;
     $('hud').classList.remove('cineHide'); $('subtitle').classList.remove('cineHide');
-    $('cine').classList.remove('on'); $('cineCap').classList.remove('show'); $('cineCap').innerHTML = ''; $('cineTitle').classList.remove('show');
+    $('cine').classList.remove('on'); $('cineSkip').classList.remove('show'); $('cineCap').classList.remove('show'); $('cineCap').innerHTML = ''; $('cineTitle').classList.remove('show');
     $('cineBlack').style.transition = 'opacity 0.6s'; $('cineBlack').style.opacity = 0;
     const cam = G.Main.camera; cam.fov = 68; cam.updateProjectionMatrix();
     if (G.post && G.post.final) G.post.final.uniforms.vig.value = 1.35;
@@ -98,7 +98,7 @@ G.Cine = (function () {
   async function opening() {
     const W = G.Main.world, R = W.refs, A = G.Audio;
     const shadows = [];
-    begin(); skipHint();
+    begin(); $('cineSkip').classList.add('show');   // 片头一开始就淡淡地挂着“按住 Tab 跳过”，一直到片头结束
     try {
       $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 1;
       W.setLight(G.LIGHT.night(G.DAYS[0])); W.set('main', 1); W.set('east', 0); W.set('west', 0); W.set('curtain', 0);
