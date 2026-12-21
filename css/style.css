@@ -353,3 +353,18 @@ html[lang="en"] ol.rules.pick { font-size: 16px; line-height: 1.55; }
 /* itch 版：标题页底下一行“正在载入配音”，下完淡出 */
 #voiceLoad { margin-top: 14px; font-size: 12px; letter-spacing: 2px; color: rgba(231, 207, 152, .62); transition: opacity .8s ease; }
 #voiceLoad.done { opacity: 0; }
+/* 第 7 天井底：孩子画的连环画（上面散着的碎画 + 底下 5 个画框，拼对翻到背面） */
+.panel.wide .panel-box { max-width: 1000px; width: 92vw; }
+.comic-tray, .comic-slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 14px 0; }
+.comic-gap { aspect-ratio: 4 / 3; }
+.comic-piece, .comic-slot { padding: 0; border: 1px dashed #8a6d43; background: #e8dbb8; cursor: pointer; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; position: relative; transition: transform .15s ease, box-shadow .15s ease; }
+.comic-piece img, .comic-slot img { width: 100%; height: 100%; object-fit: cover; display: block; filter: sepia(.15); }
+.comic-piece:nth-child(odd) { transform: rotate(-2deg); } .comic-piece:nth-child(even) { transform: rotate(1.5deg); }
+.comic-piece:hover { transform: translateY(-3px) rotate(0); box-shadow: 0 8px 16px rgba(0,0,0,.3); }
+.comic-slot.empty { background: rgba(120, 90, 50, .08); border-style: solid; border-color: rgba(120, 90, 50, .35); cursor: default; }
+.comic-slot.empty span { font-size: 18px; color: rgba(90, 64, 30, .45); }
+.comic-slots.shake { animation: shake .35s; }
+.comic-slots.flip { transition: transform .7s ease, opacity .7s ease; transform: rotateX(90deg); opacity: .2; }
+.comic-back { margin: 18px 0; padding: 34px 0; text-align: center; background: #e4d3ab; border: 1px solid rgba(120, 90, 50, .4); box-shadow: inset 0 0 40px rgba(90, 60, 25, .35); animation: comicBack .9s ease both; }
+.comic-back span { font-size: 34px; color: #2b1d12; letter-spacing: 6px; }
+@keyframes comicBack { from { opacity: 0; transform: rotateX(-90deg); } to { opacity: 1; transform: none; } }

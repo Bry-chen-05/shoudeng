@@ -61,7 +61,10 @@ G.Story = function (world, player, camera) {
   function lockPanel(o) {
     A.tick(); const n = o.code.length; const v = new Array(n).fill(0);
     const dig = k => (G.I18N ? G.I18N.digit(k) : CN[k]);
-    const lab = i => o.labels && o.labels[i] ? `<div class="lab">${o.labels[i]}</div>` : '';
+    // 轮子上方的字：英文版要翻（千百十个这种单字，html() 不会自动翻，第 9 天小木箱在英文版曾经直接显示中文）
+    const LAB_EN = { '千': '×1000', '百': '×100', '十': '×10', '个': '×1' };
+    const labTxt = L => (G.I18N && G.I18N.isEn) ? ((L === '寸' && o.labels.includes('千')) ? '×1' : (LAB_EN[L] || G.I18N.t(L))) : L;   // 第 9 天“千 百 十 寸”：最后一位是个位
+    const lab = i => o.labels && o.labels[i] ? `<div class="lab">${labTxt(o.labels[i])}</div>` : '';
     const dial = i => `<div class="dial">${lab(i)}<button data-d="${i}" data-s="1">▲</button><div class="num" id="d${i}">${dig(0)}</div><button data-d="${i}" data-s="-1">▼</button></div>`;
     UI.openPanel(`<h2>${o.title}</h2><p class="dim center">${o.desc || ''}</p>${o.plate ? `<div class="plate">${o.plate}</div>` : ''}
       <div class="lock" id="lock">${v.map((_, i) => dial(i)).join('')}</div>
@@ -157,45 +160,52 @@ G.Story = function (world, player, camera) {
     draw();
   }
   // 第 7 天：井底碎纸拼图 · 拼合撕碎的孩童字条（呼应主题 SHAPE UP）
-  function mendNotePanel(onOk) {
+  // 第 7 天井底：孩子画的连环画，撕成 5 张，没有字。按发生的先后，一张一张放进底下的画框；放满且排对，翻到背面露出一行字。
+  // 图：有正式图（G.COMIC_IMG，5 个 data URL）就用正式图，没有就用 textures.js 里代码画的占位。
+  function comicPanel(onOk) {
     A.paper();
     const en = G.I18N && G.I18N.isEn;
-    const pieces = [
-      { id: 0, ch: en ? 'I' : '我', sub: en ? 'At midnight...' : '半夜看见家人……', edge: 'torn-r' },
-      { id: 1, ch: en ? "DON'T" : '不', sub: en ? '...do not follow' : '……不要跟', edge: 'torn-lr' },
-      { id: 2, ch: en ? 'WANT' : '想', sub: en ? 'Before fire dies...' : '灯灭之前……', edge: 'torn-lr' },
-      { id: 3, ch: en ? 'TO GO.' : '走。', sub: en ? '...never leave' : '……不许走', edge: 'torn-l' },
-    ];
-    const cur = [2, 0, 3, 1];
-    let sel = null, solved = false;
+    const src = i => (G.COMIC_IMG && G.COMIC_IMG[i]) || (comicPanel.cache[i] = comicPanel.cache[i] || G.Tex.comic(i).toDataURL('image/jpeg', 0.85));
+    const tray = [3, 0, 4, 2, 1];                 // 散在上面的顺序（打乱）
+    const slots = [null, null, null, null, null]; // 底下 5 个画框里放的是哪一张
+    let solved = false;
     const draw = () => {
-      const el = document.getElementById('mendGrid'); if (!el) return;
-      el.innerHTML = cur.map((pid, i) => {
-        const p = pieces[pid];
-        return `<button class="mend-piece ${p.edge} ${sel === i ? 'sel' : ''}" data-i="${i}" data-p="${pid}">
-          <span class="m-sub">${p.sub}</span>
-          <span class="m-ch kai">${p.ch}</span>
-        </button>`;
-      }).join('');
-      el.querySelectorAll('.mend-piece').forEach(b => b.onclick = () => {
-        if (solved) return;
-        const i = +b.dataset.i;
-        if (sel === null) { sel = i; A.tick(); }
-        else if (sel === i) { sel = null; A.tick(); }
-        else { [cur[sel], cur[i]] = [cur[i], cur[sel]]; sel = null; A.paper(); }
-        draw();
-        if (cur.join(',') === '0,1,2,3') {
-          solved = true;
-          el.classList.add('mended');
-          setTimeout(() => { A.unlock(); UI.closePanel(); G.Main.relock(); onOk(); }, 650);
-        }
+      const t = document.getElementById('comicTray'), s = document.getElementById('comicSlots'); if (!t || !s) return;
+      t.innerHTML = tray.map(p => p === null ? '<span class="comic-gap"></span>' : `<button class="comic-piece" data-p="${p}"><img src="${src(p)}" alt=""></button>`).join('');
+      s.innerHTML = slots.map((p, i) => `<button class="comic-slot ${p === null ? 'empty' : ''}" data-i="${i}">${p === null ? `<span>${i + 1}</span>` : `<img src="${src(p)}" alt="">`}</button>`).join('');
+      t.querySelectorAll('.comic-piece').forEach(b => b.onclick = () => {
+        if (solved) return; const p = +b.dataset.p, k = slots.indexOf(null); if (k < 0) return;
+        slots[k] = p; tray[tray.indexOf(p)] = null; A.paper(); document.getElementById('comicMsg').textContent = ''; draw(); check();
+      });
+      s.querySelectorAll('.comic-slot').forEach(b => b.onclick = () => {
+        if (solved) return; const i = +b.dataset.i, p = slots[i]; if (p === null) return;
+        slots[i] = null; tray[tray.indexOf(null)] = p; A.tick(); draw();
       });
     };
-    UI.openPanel(`<h2>拼合井底碎纸</h2>
-      <p class="dim">小布鞋里塞着一张撕成四片的旧纸，上面是孩子歪歪扭扭的字迹。点两片交换位置，把字拼完整。</p>
-      <div id="mendGrid" class="mend-grid"></div>`, 'paper');
+    const check = () => {
+      if (slots.includes(null)) return;
+      if (slots.join() === '0,1,2,3,4') {
+        solved = true; A.unlock();
+        const s = document.getElementById('comicSlots'); s.classList.add('flip');
+        setTimeout(() => {
+          s.outerHTML = `<div class="comic-back"><span class="kai">${en ? "I don't want to go." : '我不想走。'}</span></div>`;
+          setTimeout(() => { UI.closePanel(); G.Main.relock(); onOk(); }, 2200);
+        }, 700);
+      } else {
+        A.clunk(); const s = document.getElementById('comicSlots'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');
+        const m = '（画接不上。）';
+        document.getElementById('comicMsg').textContent = G.I18N ? G.I18N.t(m) : m;
+      }
+    };
+    UI.openPanel(`<h2>拼合井底的画</h2>
+      <p class="dim">小布鞋里塞着一张孩子画的画，撕成了五张。把它们排回原来的样子。</p>
+      <div id="comicTray" class="comic-tray"></div>
+      <div id="comicSlots" class="comic-slots"></div>
+      <p class="dim center small" id="comicMsg"></p>
+      <p class="dim center small">点一张画，放进下一个空框；点框里的画，拿回来。</p>`, 'paper wide');
     draw();
   }
+  comicPanel.cache = [];
   // 东厢自由追问祖父（本地零 Key 语义推理对话，结合天数、灯芯余量与已发现线索动态回应）
   function askGrandpaPanel() {
     const d = day(); if (!d || d.n >= 10) return;
@@ -744,7 +754,7 @@ G.Story = function (world, player, camera) {
 
   // 传给每一天的工具箱
   const C = {
-    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, beidouPanel, mendNotePanel, askGrandpaPanel, notePanel, confirmPanel, rulePanel, tearRuleAnim,
+    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, beidouPanel, comicPanel, askGrandpaPanel, notePanel, confirmPanel, rulePanel, tearRuleAnim,
     climb, tip: (t) => UI.tip(t, (day().helper || '祖父') + '：'), hintTip, fmt, CN, refresh: refreshObjective, totalClues, TOTAL,
     trHtml: s => (G.I18N ? G.I18N.html(s) : s),
     g: (t, dur, cb) => say(day().n >= 5 && day().n < 10 ? '祖父（病中）' : '祖父', t, dur, cb),

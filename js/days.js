@@ -163,7 +163,7 @@ G.LIGHT = {
           };
         } },
         drawer: { p: c => c.S.flags.keyTaken ? null : c.R.drawerOpen ? '拿起 · 西厢钥匙' : '看看 · 供桌的抽屉', use(c) {
-          if (!c.R.drawerOpen) return c.lockPanel({ title: '铜字锁', desc: '抽屉上挂着一把四轮的铜字锁。每个轮子上方，刻着一个字。', labels: ['子', '母', '祖', '父'], code: '9814', btn: '拉开抽屉',
+          if (!c.R.drawerOpen) return c.lockPanel({ title: '铜字锁', desc: '抽屉上挂着一把四轮的铜字锁。每个轮子上方，刻着一个字；轮子只拨得出整寸。', labels: ['子', '母', '祖', '父'], code: '9814', btn: '拉开抽屉',
             onOk() { c.R.drawerOpen = 1; setTimeout(() => c.A.drawer(), 300); c.narr('（锁开了。抽屉滑出来，里面躺着一把铜钥匙。）', 3000); } });
           c.S.flags.keyTaken = true; c.W.show('key', false); c.give('key', '西厢钥匙'); c.step('key'); setTimeout(() => { c.R.drawerOpen = 0; c.A.drawer(); }, 1200);
           setTimeout(() => c.g('拿着了就去吧。西厢在西墙那边。'), 600);
@@ -528,8 +528,12 @@ G.LIGHT = {
         c.say('井里', '一盏灯，照爷爷；两盏灯，照爹娘；', 3600);
         c.say('井里', '小弟弟，占一盏；第五盏，没人讲。', 4000, () => c.step('well'));
       },
-      obj: { well: '天井的井里有声音，设法打开井口', evening: OBJ_EVENING },
-      hints: { well: ['那童谣……最后一句，唱的什么？', '第五盏……在后堂。钥匙……在牌位架后头。', '牌位架后头拿钥匙……西厢拿铁钎……先开锁，再撬。'] },
+      obj: { well: '天井的井里有声音，设法打开井口', comic: '井底有一张撕碎的画，把它排回原样', evening: OBJ_EVENING },
+      hints: {
+        well: ['那童谣……最后一句，唱的什么？', '第五盏……在后堂。钥匙……在牌位架后头。', '牌位架后头拿钥匙……西厢拿铁钎……先开锁，再撬。'],
+        // 井底连环画：5 格按发生的先后排。依据：第 2 天药方“孩子高烧、未抓”（病在先）→ 出门请郎中 → 门关着、雪越来越厚地等 → 第五盏灯是后来点的（第 5 天日记、帘后小灯）→ 规矩是孩子写的（第 1 天笔迹、第 7 天木板背面草稿）
+        comic: ['那几张画……是一件事。有先，有后。', '那年腊月……孩子先病了，方子没抓上……他娘出门去请郎中……', '先病……再出门……再等……再点灯……最后，写字。'],
+      },
       clues: {
         tally: { t: '井壁的划痕', d: '井壁上一道一道的划痕，五道一组，一共十二组。像在记年。' },
         draft: { t: '规矩的草稿', d: '木板被风吹翻了。背面是最早的一版规矩，涂了又改，字迹稚嫩。' },
@@ -552,11 +556,12 @@ G.LIGHT = {
           if (!c.R.slabOpen && !c.has('rod')) return c.narr('（铁链已经解开了，可井口石板冻死在井沿上，得找件趁手的铁器撬动。）', 4000);
           if (!c.R.slabOpen) { c.take('rod'); c.W.set('slab', 1); c.A.clunk(); }
           const showWellNote = () => {
-            c.notePanel('井里', `<p>井壁上，一道一道的划痕。井底的冰上，搁着一只小布鞋。</p><p>拼完整的旧纸上，是孩子歪歪扭扭的字：</p><p class="kai big2">我不想走。</p><p class="dim">那笔画的习惯，和门口的规矩一模一样。</p><p class="center"><button class="act ghost" id="tally">数一数划痕</button></p>`, 'paper', () => { if (c.S.step === 'well') evening(c); });
+            c.notePanel('井里', `<p>井壁上，一道一道的划痕。井底的冰上，搁着一只小布鞋。</p><p>拼好的画背面，是孩子歪歪扭扭的字：</p><p class="kai big2">我不想走。</p><p class="dim">那笔画的习惯，和门口的规矩一模一样。</p><p class="center"><button class="act ghost" id="tally">数一数划痕</button></p>`, 'paper', () => { if (c.S.step === 'comic' || c.S.step === 'well') evening(c); });
             document.getElementById('tally').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">五道一组，一共十二组。像在记年。</p>'); c.clue('tally'); };
           };
           if (!c.S.flags.noteMended) {
-            c.mendNotePanel(() => { c.S.flags.noteMended = true; showWellNote(); });
+            if (c.S.step === 'well') c.step('comic');
+            c.comicPanel(() => { c.S.flags.noteMended = true; showWellNote(); });
             return;
           }
           showWellNote();

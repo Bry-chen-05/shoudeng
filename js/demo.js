@@ -237,12 +237,12 @@
       await act('rod');
       await act('well'); await sleep(1000); await idle();
       await act('well'); await sleep(2500);
-      for (let i = 0; i < 4; i++) {        // 井底碎纸：拼成“我不想走。”
-        const bs = [...document.querySelectorAll('.mend-piece')]; if (!bs.length) break;   // 按碎片编号拼，中英文都能解
-        const j = bs.findIndex(b => +b.dataset.p === i);
-        if (j >= 0 && j !== i) { bs[i].click(); await sleep(150); document.querySelectorAll('.mend-piece')[j].click(); await sleep(350); }
-      }
-      await sleep(1500); await click('#tally', 2500); await closeP(); await idle();
+      // 井底连环画：先排错一次（1、0 颠倒，看“画接不上”），把前两格拿回来，再按 0、1 放回去（按图的编号，中英文都能解）
+      await until(() => document.querySelector('.comic-piece'), 6000);
+      for (const p of [1, 0, 2, 3, 4]) { const b = document.querySelector(`.comic-piece[data-p="${p}"]`); if (b) { b.click(); await sleep(160); } }
+      await sleep(500); for (const i of [0, 1]) { const s = document.querySelector(`.comic-slot[data-i="${i}"]`); if (s) { s.click(); await sleep(160); } }
+      for (const p of [0, 1]) { const b = document.querySelector(`.comic-piece[data-p="${p}"]`); if (b) { b.click(); await sleep(160); } }
+      await until(() => document.querySelector('#tally'), 9000); await sleep(400); await click('#tally', 2500); await closeP(); await idle();
       await read('rules', 3800);
       await act('offerList'); await clue('smallShadow'); await idle();
       await act('tablet'); await clue('mother'); await idle();

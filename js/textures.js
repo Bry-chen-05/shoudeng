@@ -782,10 +782,78 @@ G.Tex = (function () {
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     });
   }
+  // 第 7 天井底：孩子画的连环画（5 格，没有字）。正式的图到位以前，用代码画的占位：泛黄旧纸、炭笔歪线、人物全是黑剪影。
+  // 5 格共用同一扇窗、同一扇门；窗里的雪一格比一格厚（0 → 封窗），排对的人能自己对上。
+  function comic(i) {
+    return textCanvas(320, 240, (ctx, w, h) => {
+      let seed = 97 + i * 31; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const ink = '#1c140d', paperC = '#e4d3ab';
+      ctx.fillStyle = paperC; ctx.fillRect(0, 0, w, h);
+      for (let k = 0; k < 900; k++) { ctx.fillStyle = `rgba(110,80,40,${rnd() * 0.08})`; ctx.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 2 + rnd() * 3); }   // 旧纸的斑
+      const g = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, 210); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(90,60,25,0.35)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      const line = (pts, lw = 2.2, col = ink) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], k) => { const jx = x + (rnd() - 0.5) * 2.4, jy = y + (rnd() - 0.5) * 2.4; k ? ctx.lineTo(jx, jy) : ctx.moveTo(jx, jy); }); ctx.stroke(); };
+      const fill = (pts, col = ink) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], k) => { const jx = x + (rnd() - 0.5) * 1.6, jy = y + (rnd() - 0.5) * 1.6; k ? ctx.lineTo(jx, jy) : ctx.moveTo(jx, jy); }); ctx.closePath(); ctx.fill(); };
+      const dot = (x, y, r, col = ink) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, r * (0.92 + rnd() * 0.16), r, 0, 0, 7); ctx.fill(); };
+      const flame = (x, y, s = 1) => { dot(x, y - 5 * s, 3.2 * s, '#e07a1f'); dot(x, y - 6 * s, 1.5 * s, '#f6d36a'); };
+      // 剪影人：kind = woman / old / child；pose = stand / sit / walk / reach / tiptoe
+      const person = (x, y, hgt, kind, pose = 'stand', face = 1) => {
+        hgt *= 1.38;   // 缩在小画框里也要看得清
+        const head = kind === 'child' ? hgt * 0.17 : hgt * 0.12, top = y - hgt;
+        const bend = kind === 'old' ? hgt * 0.18 * face : 0;
+        dot(x + bend, top + head, head);
+        if (kind === 'woman') dot(x + bend - face * head * 0.7, top + head * 0.7, head * 0.55);            // 发髻
+        const sh = top + head * 2.1, hip = y - hgt * (pose === 'sit' ? 0.22 : 0.42);
+        if (kind === 'woman') fill([[x + bend - hgt * 0.07, sh], [x + bend + hgt * 0.07, sh], [x + hgt * 0.17, pose === 'sit' ? hip + 4 : y], [x - hgt * 0.17, pose === 'sit' ? hip + 4 : y]]);
+        else fill([[x + bend - hgt * 0.08, sh], [x + bend + hgt * 0.08, sh], [x + hgt * 0.07, hip], [x - hgt * 0.07, hip]]);
+        if (kind !== 'woman' || pose === 'walk') {
+          if (pose === 'sit') { line([[x - 2, hip], [x + face * hgt * 0.22, hip], [x + face * hgt * 0.22, y]], hgt * 0.06); }
+          else if (pose === 'walk') { line([[x, hip], [x - hgt * 0.12, y]], hgt * 0.06); line([[x, hip], [x + hgt * 0.12, y]], hgt * 0.06); }
+          else if (pose === 'tiptoe') { line([[x - 2, hip], [x - 3, y - 4], [x - 1, y]], hgt * 0.06); line([[x + 2, hip], [x + 4, y - 4], [x + 5, y]], hgt * 0.06); }
+          else { line([[x - 2, hip], [x - 3, y]], hgt * 0.06); line([[x + 2, hip], [x + 3, y]], hgt * 0.06); }
+        }
+        const arm = pose === 'reach' || pose === 'tiptoe' ? [[x + bend, sh + 3], [x + face * hgt * 0.2, sh - hgt * 0.12]] : [[x + bend, sh + 3], [x + face * hgt * 0.12, hip - 2]];
+        line(arm, hgt * 0.05);
+        if (kind === 'old') line([[x + face * hgt * 0.2, hip - 4], [x + face * hgt * 0.24, y]], 2);                // 拐杖
+      };
+      const lamps = (x, y, n = 4) => { for (let k = 0; k < n; k++) { line([[x + k * 20 - 6, y], [x + k * 20 + 6, y]], 4); flame(x + k * 20, y - 1, 1.5); } line([[x - 14, y + 5], [x + (n - 1) * 20 + 14, y + 5]], 3); };
+      // 窗（左上）和门（右边）：5 格都有，雪一格比一格厚
+      const snowLv = [0, 0.12, 0.42, 0.68, 1][i];
+      line([[22, 30], [96, 30], [96, 98], [22, 98], [22, 30]], 2.4); line([[59, 30], [59, 98]], 1.6); line([[22, 64], [96, 64]], 1.6);
+      if (snowLv > 0) fill([[23, 97], [95, 97], [95, 97 - 66 * snowLv + 6], [70, 97 - 66 * snowLv], [45, 97 - 66 * snowLv + 5], [23, 97 - 66 * snowLv]], '#f4f1e8');
+      if (i === 1) for (let k = 0; k < 14; k++) dot(28 + rnd() * 62, 36 + rnd() * 54, 1.4, '#f4f1e8');
+      const doorOpen = i === 1;
+      line([[238, 222], [238, 58], [300, 58], [300, 222]], 2.6);
+      if (doorOpen) { fill([[240, 60], [298, 60], [298, 221], [240, 221]], '#2a2f3a'); for (let k = 0; k < 16; k++) dot(244 + rnd() * 50, 66 + rnd() * 150, 1.3, '#f4f1e8'); line([[240, 60], [226, 70], [226, 214], [240, 221]], 2); }
+      else { line([[269, 60], [269, 221]], 1.6); if (i >= 2) fill([[240, 221], [298, 221], [298, 221 - 70 * snowLv], [270, 221 - 62 * snowLv], [240, 221 - 74 * snowLv]], '#f4f1e8'); }
+      line([[8, 224], [312, 224]], 2.2);                                                                                       // 地面
+      if (i === 0) {        // 1 病发：孩子躺着发烧，额头湿布、床边药碗，女人守着，供桌四盏灯亮着
+        fill([[40, 214], [150, 214], [152, 222], [38, 222]], '#7d6448');
+        dot(56, 200, 13); fill([[68, 192], [146, 188], [148, 214], [68, 214]]); fill([[44, 190], [66, 187], [66, 193], [44, 196]], '#f4f1e8');
+        line([[158, 220], [176, 220]], 4); dot(167, 214, 7, '#5a3e22');
+        person(196, 222, 66, 'woman', 'sit', -1); lamps(118, 128);
+      } else if (i === 1) {   // 2 求医：门开着，女人提着小灯笼背身走进雪夜，孩子在门里抬手望着
+        person(270, 214, 70, 'woman', 'walk', 1); dot(296, 150, 6, '#e07a1f');
+        person(176, 222, 46, 'child', 'reach', 1); lamps(70, 146);
+      } else if (i === 2) {   // 3 久等：门关着，雪过了门槛，孩子一个人蜷坐在四盏灯前，桌上一只空碗
+        lamps(120, 150); line([[190, 150], [200, 150]], 3); line([[190, 146], [200, 146]], 1);
+        person(150, 222, 44, 'child', 'sit', 1);
+      } else if (i === 3) {   // 4 留火：雪埋了半扇窗，空铺盖旁的暗处，老人佝着背点起一点小小的孤灯，孩子站在微光边
+        fill([[30, 214], [120, 214], [122, 222], [28, 222]], '#7d6448');
+        person(150, 222, 76, 'old', 'reach', 1); flame(196, 190, 1.8); line([[188, 192], [204, 192]], 4);
+        const gl = ctx.createRadialGradient(190, 188, 2, 190, 188, 40); gl.addColorStop(0, 'rgba(240,170,60,0.35)'); gl.addColorStop(1, 'rgba(240,170,60,0)'); ctx.fillStyle = gl; ctx.fillRect(140, 140, 100, 90);
+        person(222, 222, 42, 'child', 'stand', -1);
+      } else {                // 5 写规矩：门被雪封死，背景里那点第五盏小灯亮着，孩子踮着脚在门边木板上写字
+        flame(66, 160, 1.8); line([[58, 162], [74, 162]], 4);
+        line([[176, 92], [226, 92], [226, 150], [176, 150], [176, 92]], 2.4);
+        for (let k = 0; k < 4; k++) line([[184 + k * 11, 100], [183 + k * 11, 142]], 1.2, 'rgba(28,20,13,0.7)');
+        person(160, 222, 46, 'child', 'tiptoe', 1);
+      }
+    });
+  }
   function note() { return textCanvas(64, 48, (ctx, w, h) => { ctx.drawImage(paper(5), 0, 0, w, h); ctx.fillStyle = 'rgba(30,20,10,0.55)'; for (let i = 0; i < 4; i++) ctx.fillRect(10 + i * 12, 8, 3, 30); }); }
   function snow() { const w = 256; const n = fbm(w, w, 7, 32, 4); return paint(w, w, (x, y, i) => { const v = 225 + n[i] * 30; return [v, v, v + 4, 255]; }); }
 
   return { stone, wood, plaster, lacquer, paper, cloth, tiles, plaque, ruleBoard, rule2Rect, ruleTornTex, ruleStripTex, nameTag, couplet, bookCover, offerListTex,
-    silhouette, lattice, inkScreen, mountains, flame, glowDot, person, tablet, portrait, kidDrawing, mirror, note, snow, lantern, candleBody, smoke,
+    silhouette, lattice, inkScreen, mountains, flame, glowDot, person, tablet, portrait, kidDrawing, mirror, note, snow, comic, lantern, candleBody, smoke,
     RULES, FONT_KAI, FONT_SONG };
 })();

@@ -309,18 +309,19 @@ G.I18N = (function () {
 
     // ---- 锁具与机关面板 ----
     '铜字锁': 'Brass Combination Lock',
-    '抽屉上挂着一把四轮的铜字锁。每个轮子上方，刻着一个字。': 'A four-wheel brass lock hangs on the drawer, each wheel marked with a family role.',
+    '抽屉上挂着一把四轮的铜字锁。每个轮子上方，刻着一个字；轮子只拨得出整寸。': 'A four-wheel brass lock hangs on the drawer, each wheel marked with a family role. The wheels count whole cun only.',
     '香烛柜': 'Incense Cabinet',
     '柜门上一把两轮的铜锁，锁面上刻着四个字。': 'A two-wheel brass lock engraved with four characters.',
-    '一 夜 所 失': 'LOST IN ONE NIGHT',
+    '一 夜 所 失': 'NET LOSS · ONE NIGHT',
     '祖父的木箱': 'Grandfather\'s Chest',
     '一把两轮的铜锁。箱盖上刻着几个字。': 'A two-wheel brass lock. Characters are carved into the lid.',
     '四 夜 去 向': 'FOUR NIGHTS UNACCOUNTED',
     '小木箱': 'Child\'s Wooden Box',
     '一只孩子用的小木箱，挂着一把四轮的铜锁。箱盖上刻着几个字。': 'A child\'s small box sealed by a four-wheel brass lock.',
     '娘 剪 给 你 的': 'CUT BY MOTHER FOR YOU',
-    '子': 'Son', '母': 'Mom', '祖': 'Elder', '父': 'Dad',
-    '寸': 'Cun', '分': 'Fen', '千': '1000', '百': '100', '十': '10',
+    '子': 'Son', '母': 'Mother', '祖': 'Elder', '父': 'Father',   // 和第 1 天提示（英文配音）里的叫法一致
+    // 英文玩家不认识“分”；名册里是小数（7.5 cun），右轮就是小数点后那一位
+    '寸': 'Cun', '分': 'Tenths', '千': '1000', '百': '100', '十': '10',
     '摆祭品': 'Arrange Offerings',
     '供台上四个位置，从左到右（对照墙上祭单）。': 'Four spots left to right (match the Offering Scroll on the wall).',
     '糖瓜': 'Malt Candy', '清水': 'Clear Water', '香': 'Incense', '灯油': 'Lamp Oil',
@@ -502,8 +503,8 @@ G.I18N = (function () {
     '……安儿。你手里拿的是什么？': '...An. What is that in your hand?',
     '（父子俩抱在一起，哭出了声。从今往后，他们不会再互相剪灯了。）': '(Father and son embrace in tears. From tonight on, they will never cut each other\'s wicks again.)',
     '（天黑得像夜里。灯焰发着蓝光。）': '(Day is dark as midnight. The flames burn eerie blue.)',
-    '一盏灯，照爷爷；两盏灯，照爹娘；': 'One lamp for Grandpa; two lamps for Mom and Dad;',
-    '小弟弟，占一盏；第五盏，没人讲。': 'Little brother keeps one; the fifth lamp, no one speaks of.',
+    '一盏灯，照爷爷；两盏灯，照爹娘；': 'One lamp for Grandpa, two for Ma and Dad;',   // 改成押韵的童谣（Dad / said）
+    '小弟弟，占一盏；第五盏，没人讲。': 'One for Little Brother... the fifth? Not a word is said.',
     '（井里有个孩子在唱歌。石板太沉，推不动。）': '(A child sings inside the well. The stone slab is too heavy to budge.)',
     '（后堂的灯光把你的影子投在墙上——那影子比你矮小得多，像个孩子。）': '(Rear Hall lamplight casts your shadow on the wall—far shorter than you, the silhouette of a child.)',
     '（母亲刚才就跪在这里。她回过头，看着墙上那个孩子模样的影子——）': '(Mother knelt here a moment ago. Turning back, she stares at that child-sized shadow on the wall—)',
@@ -765,7 +766,7 @@ G.I18N = (function () {
     '锁上每个轮子刻着一个字：子、母、祖、父。谁是谁，名册上写着；各人的灯，各人的数，只看整寸。': 'Each dial bears a role: Son, Mother, Elder, Father. Match the Registry and use the whole-cun digit of each lamp.',
     '安儿九寸，他娘八寸，我一寸，他爹四寸……九、八、一、四。': 'An is 9 cun, Mother 8, me 1, Father 4... try 9, 8, 1, 4.',
     '钥匙拿着了？西厢在西墙那边。': 'Got the key? The West Wing door is along the west wall.',
-    '锁上刻着四个字：一夜所失。昨儿记在名册上的，跟今儿量的，一盏一盏比。': 'The lock reads "Lost in One Night." Compare yesterday\'s Registry numbers against today\'s, lamp by lamp.',
+    '锁上刻着四个字：一夜所失。昨儿记在名册上的，跟今儿量的，一盏一盏比。': 'The lock reads "Net Loss · One Night." Compare yesterday\'s Registry numbers against today\'s, lamp by lamp.',
     '四盏灯，一夜一共少了多少？长了的那盏，得算回去。': 'How much did all four lamps lose in total overnight? Remember to account for any lamp that grew.',
     '一寸九分。拨一、九。': '1.9 cun in total. Set the dials to 1, 9.',
     '香烛拿去前堂，摆上供桌。': 'Bring the incense and candles into the Front Hall and set them on the altar.',
@@ -789,7 +790,7 @@ G.I18N = (function () {
     '拿铁钎，去天井撬石板。': 'Take the iron prybar and pry the stone slab in the courtyard.',
     '牌位后面那块板，被香火熏了几十年……你去看看。': 'Look at the board behind the tablets, blackened by decades of incense smoke.',
     '熏黑的板上留着一块块干净的印子，高矮、顶上的样子，一块对一块。': 'Clean silhouettes remain on the soot-stained wood—match each tablet\'s height and crown shape.',
-    '从左到右：倒扣的那块、曾祖、高祖、曾祖母、祖母。': 'Left to right: Face-down, Great-Grandpa, High Ancestor, Great-Grandma, Grandma.',
+    '从左到右：倒扣的那块、曾祖、高祖、曾祖母、祖母。': 'Left to right: the Reversed Tablet, Great-Grandpa, Great-Great-Grandpa, Great-Grandma, Grandma.',
     '天井墙边靠着一架梯子。': 'A ladder leans against the courtyard wall.',
     '把梯子搬到后堂，顶棚上有个方口。': 'Carry the ladder to the Rear Hall—there is a square hatch in the ceiling.',
     '阁楼里有只小木箱。': 'There is a small wooden box up in the attic.',
@@ -812,12 +813,12 @@ G.I18N = (function () {
     '四寸本该烧到三寸九，涨到四寸四……实得五分。拨〇、五。': '4.0 should have burned to 3.9, yet rose to 4.4—an actual gain of 0.5 cun. Dial 0, 5.',
     '（扫帚碰到一个小布包：一把小剪刀，一张叠起来的画，还有一张折起来的蜡纸条。是弟弟藏的。）': '(The broom strikes a small cloth bundle: tiny scissors, a folded drawing, and a folded wax-paper slip—hidden by Little An.)',
     '小剪刀底下压着一张折起来的蜡纸，是孩子歪歪扭扭的字：': 'Pressed beneath the tiny scissors is a folded wax-paper slip in a child\'s crooked hand:',
-    '廿一子时，剪一寸与爹。': '"Midnight, 21st — cut one full cun for Dad."',
+    '廿一子时，剪一寸与爹。': '"Day 1, midnight — cut one full cun for Father."',
     '开锁 · 画像箱': 'Unlock · Portrait Trunk',
     '西厢画像箱': 'West Wing Portrait Trunk',
     '一把两轮的铜锁。箱盖铜牌上刻着四个字。': 'A two-dial brass lock. Four characters are etched on the lid plate.',
     '画像边压着半张泛黄的旧纸，是祖父的字：': 'Tucked beside the portrait is half a yellowed slip in Grandfather\'s hand: ',
-    '「旧岁试以灯芯相续，剪一寸，实得五分。余者凭空而去，如沉深井。」': '"Years ago I tested splicing a wick: cut one cun, only five fen took. The rest vanished as if down a deep well."',
+    '「旧岁试以灯芯相续，剪一寸，实得五分。余者凭空而去，如沉深井。」': '"Years ago I tested splicing a wick: cut one cun, only half a cun took. The rest vanished as if down a deep well."',
     '昨夜……帘子后头有光……你去后堂看看……': 'Last night... there was light behind the curtain... go check the Rear Hall...',
     '设法进后堂内间看看': 'Find a way into the Rear Hall inner chamber',
     '内间的帘钩挂在高处，先去后堂看看帘子上有谁留下的痕迹。': 'The inner curtain hook hangs high up—inspect the curtain in the Rear Hall for traces left behind.',
@@ -845,6 +846,15 @@ G.I18N = (function () {
     '看看 · 冻住的石板': 'Inspect · Frozen Well Slab',
     '（井里有个孩子在唱歌。石板压着一条生锈的铁链，旧铜锁环上系着半截焦黑灯芯布条；石板边也冻死在井沿上。）': '(A child sings from below. A rusted iron chain pins the stone slab—a scorched scrap of wick-cloth tied to its padlock—and ice seals the rim.)',
     '（铁链解开了。可石板边缘冻死在井沿的冰里，缝里透着铁锈印，徒手推不动。）': '(The iron chain falls loose—yet the stone slab is frozen solid into the rim, rust streaks marking an old pry-gap.)',
+    // ---- v3.7 Claude：第 7 天井底连环画 ----
+    '井底有一张撕碎的画，把它排回原样': 'A torn drawing lies at the bottom of the well — put it back together',
+    '那几张画……是一件事。有先，有后。': 'Those drawings... tell one story. Something came first... something after.',
+    '那年腊月……孩子先病了，方子没抓上……他娘出门去请郎中……': 'That winter... the child fell ill first. The medicine never came... his mother went out for the doctor...',
+    '先病……再出门……再等……再点灯……最后，写字。': 'Sick first... then out the door... then the waiting... then the lamp... and last, the writing.',
+    '拼合井底的画': 'Piece Together the Drawing',
+    '小布鞋里塞着一张孩子画的画，撕成了五张。把它们排回原来的样子。': 'Stuffed inside the tiny shoe is a child\'s drawing, torn into five pieces. Put them back the way they were.',
+    '（画接不上。）': '(The pieces don\'t fit together.)',
+    '点一张画，放进下一个空框；点框里的画，拿回来。': 'Click a piece to place it in the next empty frame; click a framed piece to take it back.',
     // ---- v3.3 Claude：第 6 天推理（门口哪条规矩在骗人） ----
     '门口的规矩里，有一条在骗人。撕掉它': 'One of the rules on the front door board is a lie. Tear it down',
     '撕下 · 门口的一条规矩': 'Tear Off · A Door Rule',
@@ -859,8 +869,8 @@ G.I18N = (function () {
     '「……祠规本来只有三条。门口多出来的那两条，字迹稚嫩得很，像个孩子写的。」': '"...There were only ever three hall rules. The two extra ones by the door are in a child\'s hand—as if a child wrote them."',
     // ---- v3.1.1 Claude：提示收短（祖父口吻）、开场字幕补译 ----
     '安儿藏的那张纸条……对着名册看。': 'That slip An hid... read it against the Registry.',
-    '剪了一寸给他爹。可灯一夜要烧掉一分……他爹那盏，实打实多了几分？': 'He cut one cun for his father. But a lamp burns one fen a night... so how much did his father\'s lamp truly gain?',
-    '四寸，一夜该烧到三寸九。量出来四寸四……多了五分。拨〇、五。': 'Four cun should burn down to 3.9 overnight. It measured 4.4... a gain of five fen. Dial 0, 5.',
+    '剪了一寸给他爹。可灯一夜要烧掉一分……他爹那盏，实打实多了几分？': 'He cut one cun for his father. But a lamp burns a tenth of a cun each night... so how much did his father\'s lamp truly gain?',
+    '四寸，一夜该烧到三寸九。量出来四寸四……多了五分。拨〇、五。': 'Four cun should burn down to 3.9 overnight. It measured 4.4. A gain of five tenths. Dial 0, 5.',
     '帘钩上……挂着什么？去看看。': 'Something\'s caught on the curtain hook... go and look.',
     '那是浸了灯油的麻丝……西厢放油的那头，找找。': 'Hemp threads soaked in lamp oil... look where the oil is kept in the West Wing.',
     '西厢墙角那根长竹竿……拿来挑帘钩。': 'The long bamboo pole in the West Wing corner... use it on the curtain hook.',
@@ -968,6 +978,7 @@ G.I18N = (function () {
     ['箱底压着一把孩子戴的长命锁，锁上刻着一个“平”字。', 'Beneath the diary rests a child\'s longevity locket engraved with "Ping".'],
     ['井壁上，一道一道的划痕。井底的冰上，搁着一只小布鞋。', 'Scratches score the well wall. On the ice below rests a tiny cloth shoe.'],
     ['拼完整的旧纸上，是孩子歪歪扭扭的字：', 'Pieced back together, the child\'s crooked writing reads:'],
+    ['拼好的画背面，是孩子歪歪扭扭的字：', 'On the back of the mended drawing, in a child\'s crooked hand:'],
     ['我不想走。', 'I don\'t want to leave.'],
     ['那笔画的习惯，和门口的规矩一模一样。', 'Those exact strokes match the rules board by the front gate.'],
     ['五道一组，一共十二组。像在记年。', 'Five scratches per bundle—twelve bundles in all. Counting the years.'],
@@ -1071,7 +1082,7 @@ G.I18N = (function () {
       1: ['第 1 天 · 前堂与祠规', 'Day 1 · Front Hall & Rules'],
       3: ['第 3 天 · 后堂摆祭品', 'Day 3 · Altar Offerings'],
       6: ['第 6 天 · 说谎的规矩', 'Day 6 · The Lying Rule'],
-      7: ['第 7 天 · 天井碎纸拼图', 'Day 7 · Courtyard Well'],
+      7: ['第 7 天 · 井底的画', 'Day 7 · The Drawing in the Well'],
       8: ['第 8 天 · 烟熏牌位', 'Day 8 · Soot-Stained Tablets'],
       9: ['第 9 天 · 梁上阁楼', 'Day 9 · Rafter Attic'],
       10: ['第 10 天 · 除夕终章', 'Day 10 · New Year\'s Finale'],
@@ -1117,15 +1128,15 @@ G.I18N = (function () {
     const en = lang === 'en';
     const body = en ? `
       <h2>AI Craft & Workflow</h2>
-      <p><b>Life Lamp (寿灯)</b> is a 3D Chinese folk-horror mystery built for <b>AI Browser Game Jam 6</b> (Theme: <i>SHAPE UP</i> — aligning lamp wicks, ancestral silhouettes, constellations, and torn memories to uncover the shape of a lingering soul).</p>
+      <p><b>Life Lamp (寿灯)</b> is a 3D Chinese folk-horror mystery built for <b>AI Browser Game Jam 6</b> (Theme: <i>SHAPE UP</i> — aligning lamp wicks, ancestral silhouettes, constellations, and a torn child's drawing to uncover the shape of a lingering soul).</p>
       <ul class="clues">
         <li><b>Bilingual Progressive AI Voice Acting (Local Qwen3-TTS-1.7B MLX)</b><span>Full Mandarin and English voice acting synthesized locally with zero cloud latency. In both languages, Grandfather's voice gradually declines across 3 clinical stages (Days 1–4 → 5–7 → 8–10) as his Life Lamp wick burns down.</span></li>
         <li><b>Procedural 3D PBR Pipeline (Blender 5.x Python + Cycles Baking)</b><span>Bronze Bagua mirror, lotus oil lamps, Xuande tripod censer, braided cushions, chests, and ancestral tablets were scripted in Python, baked to PBR maps, and packed into lightweight WebGL GLBs.</span></li>
-        <li><b>Interactive In-Game Systems & Bilingual Localization</b><span>Built in zero-dependency Three.js with HDR Bloom/ACES grading, offline semantic Grandfather Q&A, interactive Big Dipper / torn-note / live-3D tablet puzzles, and full CN/EN subtitles over original Mandarin voice acting.</span></li>
+        <li><b>Interactive In-Game Systems & Bilingual Localization</b><span>Built in zero-dependency Three.js with HDR Bloom/ACES grading, offline semantic Grandfather Q&A, interactive Big Dipper / torn-drawing / live-3D tablet puzzles, and full CN/EN subtitles with voice acting in both languages.</span></li>
       </ul>
     ` : `
       <h2>AI 全栈制作工艺说明</h2>
-      <p><b>《寿灯 · 祠堂十日》</b>是一款结合中式民俗微恐叙事与全流程 AI 协作的 3D WebGL 密室解谜游戏（适配 <b>AI Browser Game Jam 6</b> 主题 <i>SHAPE UP</i>：修整命灯、对齐烟熏轮廓、点亮北斗星形、拼合碎纸记忆）。</p>
+      <p><b>《寿灯 · 祠堂十日》</b>是一款结合中式民俗微恐叙事与全流程 AI 协作的 3D WebGL 密室解谜游戏（适配 <b>AI Browser Game Jam 6</b> 主题 <i>SHAPE UP</i>：修整命灯、对齐烟熏轮廓、点亮北斗星形、排回井底撕碎的连环画）。</p>
       <ul class="clues">
         <li><b>中英双语十日三阶段渐进 AI 配音（本地 Qwen3-TTS-1.7B MLX）</b><span>全剧中英文双语原生演绎，祖父嗓音在两种语言下均随命灯灯芯缩短按第 1～4 天（清瘦干哑）→ 第 5～7 天（卧病虚弱）→ 第 8～10 天（垂危嘶哑）三阶段自然递进。</span></li>
         <li><b>Blender Python 程序化 3D 建模与 Cycles PBR 烘焙</b><span>青铜八卦古镜、莲座命灯、宣德铜炉、编织蒲团、铜包角木箱与北斗木匣均由 Python 脚本建模烘焙导出轻量 GLB。</span></li>
