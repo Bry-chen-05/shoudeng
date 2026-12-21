@@ -315,10 +315,38 @@ body.skipping #subtitle { opacity: .5; }
 .ord .tile .shape { display: block; margin: 0 auto 8px; writing-mode: horizontal-tb; }
 .ord .tile:has(.shape) { writing-mode: horizontal-tb; display: flex; flex-direction: column; align-items: center; }
 .ord .tile:has(.shape) span { writing-mode: vertical-rl; letter-spacing: 3px; }
-/* 第 6 天：撕哪一条规矩（整行可点，选错的变淡） */
-ol.rules.pick li { margin: 2px 0; }
-ol.rules.pick .rulePick { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 1px solid transparent; padding: 2px 8px; cursor: pointer; border-radius: 2px; }
-ol.rules.pick .rulePick:hover { border-color: rgba(142, 29, 20, .45); background: rgba(142, 29, 20, .08); }
-ol.rules.pick .rulePick.nope { opacity: .45; }
-.ruleMsg { min-height: 1.6em; }
-html[lang="en"] ol.rules.pick { font-size: 16px; line-height: 1.6; }
+/* 第 6 天：门口规矩木板（旧祠堂暗木板 + 贴在木板上的五张旧纸条，选错的变淡） */
+.panel.wood .panel-box {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,220,170,.03) 0 2px, transparent 2px 18px, rgba(0,0,0,.07) 18px 20px),
+    linear-gradient(175deg, #4b311e 0%, #372214 52%, #29180d 100%);
+  color: #efe0be;
+  border: 2px solid #6b4829;
+  box-shadow: 0 24px 64px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,215,155,.12), inset 0 0 42px rgba(0,0,0,.55);
+}
+.panel.wood h2 { color: #f0d7a3; letter-spacing: 6px; text-shadow: 0 2px 4px rgba(0,0,0,.7); }
+.panel.wood .dim { color: #cbb68e; }
+.panel.wood .panel-foot { border-top-color: rgba(210,175,115,.22); }
+.panel.wood .panel-foot button { color: #e8d4ac; }
+.panel.wood .panel-foot button:hover { color: #fff4d8; }
+ol.rules.pick { list-style: none; padding-left: 0; margin: 14px 0 10px; counter-reset: rnum; }
+ol.rules.pick li { margin: 8px 0; counter-increment: rnum; }
+ol.rules.pick .rulePick {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left;
+  font: inherit; color: #24180d;
+  background: linear-gradient(180deg, #eadcb8 0%, #dcc89b 100%);
+  border: 1px solid #967747; border-left: 3px solid #7d5b2f;
+  padding: 8px 14px; cursor: pointer; border-radius: 2px;
+  box-shadow: 0 3px 10px rgba(0,0,0,.38), inset 0 0 14px rgba(120,82,36,.16);
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, opacity .2s ease;
+}
+ol.rules.pick .rulePick::before { content: counter(rnum) "."; color: #7a2a1a; font-weight: 600; flex-shrink: 0; }
+ol.rules.pick .rulePick:hover {
+  border-color: #9e271b; border-left-color: #9e271b;
+  background: linear-gradient(180deg, #f3e6c6 0%, #e4d1a6 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(0,0,0,.46);
+}
+ol.rules.pick .rulePick.nope { opacity: .42; filter: sepia(.35) brightness(.88); transform: none; }
+.ruleMsg { min-height: 1.6em; color: #f0d29c !important; opacity: .95 !important; margin-top: 12px; }
+html[lang="en"] ol.rules.pick { font-size: 16px; line-height: 1.55; }

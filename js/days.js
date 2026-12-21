@@ -418,20 +418,26 @@ G.LIGHT = {
             return c.tip("天黑了，回东厢睡吧。");
           }
           const hs = c.day.hints[c.S.step]; if (!hs) return c.tip('……咳。');
-          c.tip(hs[Math.min(c.S.hint++, hs.length - 1)]);
+          c.hintTip(hs[Math.min(c.S.hint++, hs.length - 1)]);
         } },
         snowYard: { p: () => '哈一口气', use(c) { c.narr('（风雪灌进天井。你对着手哈了一口气——没有白雾。）', 3500); c.clue('breath'); } },
         burner: { p: () => '哈一口气', use(c) { c.narr('（风雪灌进天井。你对着手哈了一口气——没有白雾。）', 3500); c.clue('breath'); } },
         window: boyWindow(['哥哥。', '爹说我看见的都是假的。', '你是假的吗？'], 'fake'),
       },
       night: {
-        spot: 'hall2', obj: '躲到后堂供台旁边的暗处',
+        spot: 'innerNight', obj: '躲到后堂供台旁边的暗处',
         async scene(c) {
           c.narr('（子时。风雪把内间的帘子吹得一鼓一鼓的。）', 3200); await wait(3000);
-          const s = c.W.shadow('inner', 'woman', 0.6, { pose: 'kneel' }); s.kneeling = true; await s.fade(0.65);
+          c.W.set('innerGlow', 0.55);
+          const s = c.W.shadow('inner', 'woman', 0.6, { pose: 'kneel' }); s.kneeling = true; await s.fade(0.86);
           c.narr('（帘子后面，一个女人剪下自己的灯芯，接到一盏小灯上。）', 4500);
-          await s.snip(2); c.W.set('nicheGlow', 1.0); await wait(2600);                                // 跪着剪，那盏小灯一下子亮了
-          await s.fade(0); s.remove(); c.W.set('nicheGlow', 0);
+          await s.snip(2);
+          c.W.set('nicheGlow', 1.0); c.W.set('innerGlow', 0.95);
+          const prevInner = c.R.innerLight ? c.R.innerLight.intensity : 0.12;
+          if (c.R.innerLight) c.R.innerLight.intensity = 1.35;          // 借已有的内间灯让那盏小灯亮起时的暖光透出帘底
+          await wait(2600);
+          c.W.set('innerGlow', 0); await s.fade(0); s.remove(); c.W.set('nicheGlow', 0);
+          if (c.R.innerLight) c.R.innerLight.intensity = prevInner;
         },
       },
     },
@@ -484,9 +490,11 @@ G.LIGHT = {
             title: '门口的规矩', desc: '撕下哪一条？', answer: 1,
             wrong: i => i === 0 ? '（这一条字迹稚嫩……它不让人说话，可它没骗人。）' : '（这是祖父定下的老规矩，名册前头写着。）',
             onOk() {
-              c.S.flags.torn = true; c.W.show('ruleTorn', true); c.A.paper();
-              c.narr('（你把第二条撕了下来。纸背上的墨，渗进木头里，好多年了。）', 4000);
-              evening(c);
+              c.S.flags.torn = true;
+              c.tearRuleAnim(() => {
+                c.narr('（你把第二条撕了下来。纸背上的墨，渗进木头里，好多年了。）', 4000);
+                evening(c);
+              });
             },
           });
         } },
@@ -616,7 +624,7 @@ G.LIGHT = {
             c.g('阿平……你就是平儿。', 3600, () => c.clue('truth')); return;
           }
           if (c.S.step === "evening" || c.S.step === "sleep") { if (c.S.flags.goSee) return c.tip("去吧……子时，去看看那盏灯……"); c.S.flags.goSee = 1; return c.g("去吧……子时，去看看那盏灯……"); }
-          const hs = c.day.hints[c.S.step]; if (!hs) return c.tip("……咳。"); c.tip(hs[Math.min(c.S.hint++, hs.length - 1)]);
+          const hs = c.day.hints[c.S.step]; if (!hs) return c.tip("……咳。"); c.hintTip(hs[Math.min(c.S.hint++, hs.length - 1)]);
         } },
         window: boyWindow(['哥哥。', '你是不是我哥哥？'], 'ask'),
       },

@@ -302,17 +302,81 @@ G.Story = function (world, player, camera) {
     document.getElementById('askGo').onclick = () => { if (inp.value.trim()) run(inp.value.trim()); };
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && inp.value.trim()) run(inp.value.trim()); });
   }
-  // 第 6 天：门口五条规矩，点一条撕下来。选错不罚，面板里说一句为什么不是它，可以重选
+  // 第 6 天：门口五条规矩，点一条撕下来（旧祠堂木板样式）。选错不罚，面板里说一句为什么不是它，可以重选
   function rulePanel(o) {
     A.paper();
     const items = G.Tex.RULES.map((r, i) => `<li><button class="rulePick" data-i="${i}">${r}</button></li>`).join('');
-    UI.openPanel(`<h2>${o.title}</h2><p class="dim center">${o.desc}</p><ol class="rules pick">${items}</ol><p class="dim center ruleMsg" id="ruleMsg"></p>`, 'paper');
+    UI.openPanel(`<h2>${o.title}</h2><p class="dim center">${o.desc}</p><ol class="rules pick">${items}</ol><p class="dim center ruleMsg" id="ruleMsg"></p>`, 'wood');
     document.querySelectorAll('.rulePick').forEach(b => b.onclick = () => {
       const i = +b.dataset.i;
       if (i === o.answer) { UI.closePanel(); G.Main.relock(); o.onOk(); return; }
       A.clunk(); b.classList.add('nope');
       const msg = o.wrong(i); document.getElementById('ruleMsg').textContent = G.I18N ? G.I18N.t(msg) : msg;
     });
+  }
+  // 第 6 天：3D 撕下门口规矩木板第二条（支持空格暂停、按住 Tab 快进与自动测试加速，演完镜头和操作完整交还玩家）
+  async function tearRuleAnim(onDone) {
+    if (api.locked) { W.show('ruleTorn', true); if (onDone) onDone(); return; }
+    const d = day(), tx = 1.95, ty = 1.62, tz = 3.47;
+    const goalX = 1.95, goalZ = 2.38, goalEye = Math.max(d.eye, 1.44);
+    const goalYaw = Math.PI, goalPitch = Math.atan2(ty - goalEye, tz - goalZ);
+    const x0 = P.pos.x, z0 = P.pos.z, e0 = P.eye, y0 = P.yaw, p0 = P.pitch;
+    const dyaw = angTo(y0, goalYaw);
+    const runPhase = (durMs, onTick) => new Promise(resolve => {
+      let elapsed = 0, last = performance.now();
+      const step = () => {
+        const cur = performance.now();
+        elapsed += Math.max(0, cur - last) * (G.SPEED || 1);
+        last = cur;
+        const k = Math.min(1, elapsed / durMs);
+        onTick(k);
+        if (k >= 1) resolve(); else requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    api.locked = true;
+    UI.prompt(null);
+    try {
+      // 第一拍（0.65s）：平滑推近门口规矩木板正前方
+      await runPhase(650, k => {
+        const e = k * k * (3 - 2 * k);
+        P.clearLook();
+        P.pos.set(x0 + (goalX - x0) * e, 0, z0 + (goalZ - z0) * e);
+        P.eye = e0 + (goalEye - e0) * e;
+        P.yaw = y0 + dyaw * e;
+        P.pitch = p0 + (goalPitch - p0) * e;
+      });
+      // 第二拍（1.35s）：揭开第二条纸条，露出底层渗墨的旧木板，伴两声撕纸声
+      W.show('ruleTorn', true);
+      W.setRulePeel(0);
+      A.paper();
+      let secondRip = false;
+      await runPhase(1350, k => {
+        P.clearLook(); P.yaw = goalYaw; P.pitch = goalPitch;
+        const e = k < 0.72 ? (k / 0.72) * (k / 0.72) * (3 - 2 * (k / 0.72)) * 0.72 : k;
+        W.setRulePeel(e);
+        if (!secondRip && k >= 0.42) { secondRip = true; A.paper(); }
+      });
+      W.setRulePeel(-1);
+      // 第三拍（0.45s）：微微回落到当前天数正常身高，方便玩家自然看一眼撕痕
+      const endPitch = Math.atan2(ty - d.eye, tz - goalZ);
+      await runPhase(450, k => {
+        const e = k * k * (3 - 2 * k);
+        P.clearLook(); P.yaw = goalYaw;
+        P.eye = goalEye + (d.eye - goalEye) * e;
+        P.pitch = goalPitch + (endPitch - goalPitch) * e;
+      });
+    } finally {
+      W.setRulePeel(-1);
+      W.show('ruleTorn', true);
+      P.pos.set(goalX, 0, goalZ);
+      P.eye = d.eye;
+      P.yaw = goalYaw;
+      P.pitch = Math.atan2(ty - d.eye, tz - goalZ);
+      P.clearLook();
+      api.locked = false;
+    }
+    if (onDone) onDone();
   }
   function confirmPanel(title, text, yes, no, onYes, onNo) {
     UI.openPanel(`<h2>${title}</h2><p>${text}</p><div class="center"><button class="act" id="cy">${yes}</button><button class="act ghost" id="cn">${no}</button></div>`, 'paper', () => { if (onNo && !answered) onNo(); });
@@ -413,21 +477,27 @@ G.Story = function (world, player, camera) {
     const ag = document.getElementById('btnAskGp'); if (ag) ag.onclick = () => askGrandpaPanel();
   }
 
-  // ---------- 提示 ----------
+  // ---------- 提示（只在主动问提示时按对应角色与阶段播配音；没有录音绝不掐断当前对白） ----------
+  function hintTip(text, allowVoice = true) {
+    const d = day(); const helper = (d && d.helper) || '祖父';
+    UI.tip(text, helper + '：');
+    if (allowVoice && text && A.hasVoice && A.hasVoice(text, helper)) A.voice(text, helper);
+  }
   function hint() {
     const d = day(); const hs = d.hints && d.hints[S.step];
-    const who = (d.helper || '祖父') + '：';
-    if (S.step === 'measure') return UI.tip('先量灯。供桌上四盏，挨个看一眼。', who);
-    if (S.step === 'sleep') return UI.tip('回去睡吧。', who);
-    if (S.step === 'evening') return UI.tip('天黑了，回东厢睡吧。', who);
-    if (!hs) return UI.tip(d.idle || '……咳。', who);
-    const h = hs[Math.min(S.hint, hs.length - 1)]; S.hint++; UI.tip(h, who);
+    const allowGenericVoice = S.day <= 4;   // “先量灯”“回去睡吧”是第 1~4 天健康祖父（阶段一）的录音；第 5 天病中与第 10 天沈安不放这两句
+    if (S.step === 'measure') return hintTip('先量灯。供桌上四盏，挨个看一眼。', allowGenericVoice);
+    if (S.step === 'sleep') return hintTip('回去睡吧。', allowGenericVoice);
+    if (S.step === 'evening') return hintTip('天黑了，回东厢睡吧。', false);
+    if (!hs) return hintTip(d.idle || '……咳。', false);
+    const h = hs[Math.min(S.hint, hs.length - 1)]; S.hint++; hintTip(h, true);
   }
 
   // ---------- 子时与睡觉 ----------
   const SPOTS = {
     screen: { pos: [1.55, -0.35], look: [-2.8, 1.35, -1.65] },
     hall2: { pos: [1.85, -3.95], look: [-1.4, 1.3, -5.7] },
+    innerNight: { pos: [1.15, -3.75], look: [1.75, 1.12, -5.62] },   // 第 5 天子时：正对后堂内间布帘，完整看见帘后女人的剪影
     niche: { pos: [-0.4, -4.25], look: [-0.4, 0.7, -5.2] },
     hall: { pos: [0, 1.6], look: [0, 1.2, -3.0] },
   };
@@ -673,8 +743,8 @@ G.Story = function (world, player, camera) {
 
   // 传给每一天的工具箱
   const C = {
-    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, beidouPanel, mendNotePanel, askGrandpaPanel, notePanel, confirmPanel, rulePanel,
-    climb, tip: (t) => UI.tip(t, (day().helper || '祖父') + '：'), fmt, CN, refresh: refreshObjective, totalClues, TOTAL,
+    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, beidouPanel, mendNotePanel, askGrandpaPanel, notePanel, confirmPanel, rulePanel, tearRuleAnim,
+    climb, tip: (t) => UI.tip(t, (day().helper || '祖父') + '：'), hintTip, fmt, CN, refresh: refreshObjective, totalClues, TOTAL,
     trHtml: s => (G.I18N ? G.I18N.html(s) : s),
     g: (t, dur, cb) => say(day().n >= 5 && day().n < 10 ? '祖父（病中）' : '祖父', t, dur, cb),
     boy: (t, dur, cb) => say('沈安', t, dur, cb),

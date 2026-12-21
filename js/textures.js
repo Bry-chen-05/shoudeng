@@ -259,6 +259,61 @@ G.Tex = (function () {
       for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.arc(60 + Math.random() * (w - 120), 60 + Math.random() * (h - 120), Math.random() * 3, 0, 7); ctx.fill(); }
     });
   }
+  // 第二条规矩在木板上的精确区域（中竖排 / 英横排统一由此决定，撕痕与 3D 撕纸完全对齐）
+  function rule2Rect() {
+    return isEn()
+      ? { lx: 0, ly: 0.072, w: 0.80, h: 0.118, sx: 77, sy: 211, sw: 614, sh: 89 }
+      : { lx: 0.055, ly: 0.0, w: 0.21, h: 0.68, sx: 346, sy: 53, sw: 161, sh: 514 };
+  }
+  // 撕下第二条后露出的旧木板与渗进木纹的残墨
+  function ruleTornTex() {
+    const en = isEn(), cw = en ? 512 : 192, ch = en ? 112 : 512;
+    return textCanvas(cw, ch, (ctx, w, h) => {
+      ctx.drawImage(wood(19, [58, 38, 22], [104, 70, 42]), 0, 0, w, h);
+      // 纸背多年渗进木纹里的淡黑残墨（中竖条 / 英横条）
+      ctx.save();
+      ctx.filter = 'blur(3px)';
+      ctx.fillStyle = 'rgba(18,12,8,0.44)';
+      if (en) {
+        for (let row = 0; row < 2; row++) {
+          const y = h * (0.30 + row * 0.36);
+          for (let x = 22; x < w - 26; x += 22) {
+            ctx.fillRect(x, y + ((x * 7) % 5) - 2, 10 + (x % 9), 5 + (x % 3));
+          }
+        }
+      } else {
+        [w * 0.72, w * 0.44, w * 0.18].forEach((cx, ci) => {
+          const lim = ci === 2 ? h * 0.38 : h - 34;
+          for (let y = 32; y < lim; y += 26) {
+            ctx.fillRect(cx - 5 + ((y * 3) % 4), y, 9 + (y % 4), 14 + (y % 6));
+          }
+        });
+      }
+      ctx.restore();
+      // 四周参差不齐的撕纸残边
+      ctx.fillStyle = 'rgba(220,204,170,0.72)';
+      for (let i = 0; i < 42; i++) {
+        const t = i / 42;
+        if (en) {
+          ctx.fillRect(t * w, 0, w / 42 + 1, 3 + ((i * 13) % 5));
+          ctx.fillRect(t * w, h - (3 + ((i * 17) % 5)), w / 42 + 1, 6);
+        } else {
+          ctx.fillRect(0, t * h, 3 + ((i * 11) % 6), h / 42 + 1);
+          ctx.fillRect(w - (3 + ((i * 19) % 6)), t * h, 6, h / 42 + 1);
+        }
+      }
+    });
+  }
+  // 3D 撕纸演出用的独立第二条纸片（从当前语言的规矩板上精准裁切）
+  function ruleStripTex() {
+    const src = ruleBoard(), r = rule2Rect();
+    return textCanvas(r.sw, r.sh, (ctx, w, h) => {
+      ctx.drawImage(src, r.sx, r.sy, r.sw, r.sh, 0, 0, w, h);
+      // 微微发暗的纸缘，卷起来时有立体感
+      ctx.strokeStyle = 'rgba(72,48,26,0.32)'; ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+    });
+  }
   const TAG_EN = { '沈老': 'ELDER', '沈德': 'FATHER', '柳氏': 'MOTHER', '沈安': 'AN', '平': 'PING' };
   // 灯前的红纸名签
   function nameTag(name) {
@@ -730,7 +785,7 @@ G.Tex = (function () {
   function note() { return textCanvas(64, 48, (ctx, w, h) => { ctx.drawImage(paper(5), 0, 0, w, h); ctx.fillStyle = 'rgba(30,20,10,0.55)'; for (let i = 0; i < 4; i++) ctx.fillRect(10 + i * 12, 8, 3, 30); }); }
   function snow() { const w = 256; const n = fbm(w, w, 7, 32, 4); return paint(w, w, (x, y, i) => { const v = 225 + n[i] * 30; return [v, v, v + 4, 255]; }); }
 
-  return { stone, wood, plaster, lacquer, paper, cloth, tiles, plaque, ruleBoard, nameTag, couplet, bookCover, offerListTex,
+  return { stone, wood, plaster, lacquer, paper, cloth, tiles, plaque, ruleBoard, rule2Rect, ruleTornTex, ruleStripTex, nameTag, couplet, bookCover, offerListTex,
     silhouette, lattice, inkScreen, mountains, flame, glowDot, person, tablet, portrait, kidDrawing, mirror, note, snow, lantern, candleBody, smoke,
     RULES, FONT_KAI, FONT_SONG };
 })();

@@ -410,18 +410,70 @@ G.World = {
     tag(desk, 'registry'); col(W - 0.58, W, 1.55, 2.75);
     refs.deskPos = V(W - 0.32, 0.8, 2.03);
 
-    // 规矩木板（正门东侧）：第 6 天撕掉第二条；第 7 天被风吹翻，露出背面的草稿
+    // 规矩木板（正门东侧）：第 6 天 3D 撕掉第二条；第 7 天被风吹翻，露出背面的草稿
     const rb = group(1.95, 1.62, D - 0.03); rb.rotation.y = Math.PI;
     box(1.08, 0.9, 0.05, M.woodD, 0, 0, -0.01, { parent: rb });
     const ruleFace = plane(1.0, 0.82, std({ map: langTex(() => X.ruleBoard()), roughness: 0.85 }), 0, 0, 0.02, 0, { parent: rb });
-    const torn = plane(0.21, 0.64, M.woodL, 0.055, 0.02, 0.025, 0, { parent: rb }); prop('ruleTorn', torn, false);
+    const tornMat = std({ map: langTex(() => X.ruleTornTex()), roughness: 0.9 });
+    const torn = plane(1, 1, tornMat, 0.055, 0, 0.024, 0, { parent: rb }); prop('ruleTorn', torn, false);
+    // 第 6 天 3D 撕纸演出用的独立可弯折纸条（平时隐藏，演完隐藏）
+    const peelGeo = new T.PlaneGeometry(1, 1, 12, 16);
+    const peelBasePos = peelGeo.attributes.position.array.slice();
+    const peelMat = std({ map: langTex(() => X.ruleStripTex()), roughness: 0.88, side: T.DoubleSide, transparent: true, opacity: 1 });
+    const peelMesh = new T.Mesh(peelGeo, peelMat);
+    peelMesh.position.set(0.055, 0, 0.029); peelMesh.visible = false; rb.add(peelMesh);
     const syncRuleTorn = () => {
-      const en = !!(window.G && G.I18N && G.I18N.isEn);
-      if (en) { torn.scale.set(3.8, 0.17, 1); torn.position.set(0, 0.09, 0.025); }
-      else { torn.scale.set(1, 1, 1); torn.position.set(0.055, 0.02, 0.025); }
+      const r = X.rule2Rect();
+      torn.scale.set(r.w, r.h, 1); torn.position.set(r.lx, r.ly, 0.024);
+      peelMesh.scale.set(r.w, r.h, 1); peelMesh.position.set(r.lx, r.ly, 0.029);
     };
     syncRuleTorn();
     langTexUpdaters.push(syncRuleTorn);
+    function setRulePeel(k) {
+      const pos = peelGeo.attributes.position;
+      if (k < 0) {
+        peelMesh.visible = false; peelMat.opacity = 1;
+        for (let i = 0; i < pos.count; i++) pos.setXYZ(i, peelBasePos[i * 3], peelBasePos[i * 3 + 1], peelBasePos[i * 3 + 2]);
+        pos.needsUpdate = true; peelGeo.computeVertexNormals();
+        syncRuleTorn(); return;
+      }
+      const r = X.rule2Rect(), en = !!(window.G && G.I18N && G.I18N.isEn);
+      peelMesh.visible = true;
+      const p = Math.max(0, Math.min(1, k));
+      // 撕到 0.72 以后完全脱离木板、顺势飘落淡出
+      const detach = Math.max(0, (p - 0.72) / 0.28);
+      const dropY = -detach * detach * 0.42;
+      const dropZ = detach * 0.14;
+      const tiltX = (en ? -1 : 1) * detach * 0.04;
+      peelMesh.position.set(r.lx + tiltX, r.ly + dropY, 0.029 + dropZ);
+      peelMat.opacity = Math.max(0, 1 - detach * 1.15);
+      const front = 0.5 - p * 1.18;
+      for (let i = 0; i < pos.count; i++) {
+        const bx = peelBasePos[i * 3], by = peelBasePos[i * 3 + 1];
+        let x = bx, y = by, z = 0;
+        if (en) {
+          // 英文横排：从右侧掀角向左一路撕开、向外卷起并微微垂落
+          const d = Math.max(0, bx - front);
+          if (d > 0) {
+            const ang = Math.min(Math.PI * 0.78, d * 2.1);
+            x = bx - d * (1 - Math.cos(ang)) * 0.36;
+            z = Math.sin(ang) * (0.14 + d * 0.18) / Math.max(0.1, r.w) * 0.72;
+            y = by - d * d * 0.42 + Math.sin(p * 9 + by * 4) * 0.03 * d;
+          }
+        } else {
+          // 中文竖排：从上方掀头自上而下撕开、向前卷曲垂落
+          const d = Math.max(0, by - front);
+          if (d > 0) {
+            const ang = Math.min(Math.PI * 0.82, d * 2.2);
+            y = by - d * (1 - Math.cos(ang)) * 0.42;
+            z = Math.sin(ang) * (0.15 + d * 0.16);
+            x = bx + Math.sin(d * 3.5) * 0.07 * d;
+          }
+        }
+        pos.setXYZ(i, x, y, z);
+      }
+      pos.needsUpdate = true; peelGeo.computeVertexNormals();
+    }
     tag(rb, 'rules'); refs.ruleBoard = rb; refs.rulesPos = V(1.95, 1.62, D);
     { const rl = new T.PointLight(0xffd29a, 0.9, 2.8, 2); rl.position.set(1.55, 2.1, D - 0.55); root.add(rl); }   // 门边木板上一点暖光：第一件事要找它，别藏在黑角落里
 
@@ -696,11 +748,26 @@ G.World = {
     // 隔断（内间入口在东侧，挂布帘）
     wall('x', -5.7, -2.6, 2.6, [{ a: 1.3, b: 2.45, top: 2.5 }], { H: HH, th: 0.2 });
     const innerGeo = new T.PlaneGeometry(1.15, 2.5, 8, 12);
-    const inner = new T.Mesh(innerGeo, M.cloth); inner.position.set(1.875, 1.25, -5.62); root.add(inner); tag(inner, 'innerCurtain');
+    // 独立的布帘材质 + 径向烛光透光贴图：平时完全暗，第 5 天子时帘后点灯时透出暖黄烛光，清晰映出女人的剪影
+    const innerGlowMap = (() => {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
+      const gr = g.createRadialGradient(64, 168, 10, 64, 150, 118);
+      gr.addColorStop(0, '#ffd488'); gr.addColorStop(0.55, '#b86826'); gr.addColorStop(1, '#261208');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+      return tex(c);
+    })();
+    const innerMat = M.cloth.clone();
+    innerMat.emissive = new T.Color(0xffb460);
+    innerMat.emissiveMap = innerGlowMap;
+    innerMat.emissiveIntensity = 0;
+    refs.innerGlowTarget = 0;
+    const inner = new T.Mesh(innerGeo, innerMat); inner.position.set(1.875, 1.25, -5.62); root.add(inner); tag(inner, 'innerCurtain');
     refs.innerCol = col(1.3, 2.45, -5.85, -5.55); let innerOpen = 0;
     updaters.push((t, dt) => {
       const s = inner.scale.y + ((innerOpen ? 0.25 : 1) - inner.scale.y) * Math.min(1, dt * 2.5);
       inner.scale.y = s; inner.position.y = 2.5 - 1.25 * s;
+      const flk = refs.innerGlowTarget > 0 ? (1 + Math.sin(t * 8.5) * 0.05 + Math.sin(t * 14.3) * 0.03) : 1;
+      innerMat.emissiveIntensity += (refs.innerGlowTarget * flk - innerMat.emissiveIntensity) * Math.min(1, dt * 3.2);
     });
     // 牌位架
     const rack = group(-0.4, 0, -5.42);
@@ -1440,6 +1507,7 @@ G.World = {
         case 'slab': refs.slabOpen = v; break;
         case 'niche': refs.nicheOpen = v; props.fifthLamp.visible = !!v; refs.nicheGlow.intensity = v ? 1.2 : 0; break;
         case 'nicheGlow': refs.nicheGlow.intensity = v; break;
+        case 'innerGlow': refs.innerGlowTarget = v; break;
         case 'ladder': props.ladder.visible = !!v; props.yardLadder.visible = !v; break;
         case 'snow': props.snow.visible = !!v; refs.snowGround = !!v; snowfall.visible = v === 'fall'; break;
         case 'mirrorChild': if (v) { refs.mirrorFace.material.map = refs.mirrorChild; refs.mirrorFace.material.needsUpdate = true; } break;
@@ -1474,7 +1542,7 @@ G.World = {
         }
         if (refs.hand) { refs.hand.userData.out = !!out; refs.hand.userData.light.intensity = out ? 0 : refs.hand.userData.base; }
       },
-      loadAssets, set, show(id, v) { if (props[id]) props[id].visible = v; }, setLight, shadow,
+      loadAssets, set, show(id, v) { if (props[id]) props[id].visible = v; }, setLight, shadow, setRulePeel,
       refreshLangTextures() { for (const fn of langTexUpdaters) fn(); },
     };
   }

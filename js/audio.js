@@ -20,6 +20,21 @@ G.Audio = (function () {
   let voiceSeq = 0; let curTrack = null, curSrc = null, musicLP = null, musicDuck = null, voiceBus = null, curVoice = null; const musicBuf = {}, voiceBuf = {};
   const b64buf = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
   const normLine = t => String(t).replace(/<br>/g, "，").replace(/<[^>]+>/g, "").replace(/\s+/g, "");
+  function findVoice(text, who) {
+    const en = !!(G.I18N && G.I18N.isEn && G.VOICES_EN);
+    const bank = en ? G.VOICES_EN : G.VOICES;
+    if (!bank && !G.VOICES) return null;
+    const rawKey = normLine(text);
+    const roleHint = !who ? 'narrator' : /祖父|沈老/.test(who) ? 'grandpa' : /母亲|柳氏/.test(who) ? 'mother' : /父亲|沈德/.test(who) ? 'father' : /沈安|小孩|弟弟|井里/.test(who) ? 'boy' : '';
+    const pickFrom = b => {
+      if (!b) return null;
+      const k = (roleHint && b[roleHint + '|' + rawKey]) ? (roleHint + '|' + rawKey) : rawKey;
+      return b[k] ? [k, b[k]] : null;
+    };
+    let hit = pickFrom(bank), usedEn = en && !!hit;
+    if (!hit && en) { hit = pickFrom(G.VOICES); usedEn = false; }
+    return hit ? { key: hit[0], v: hit[1], usedEn } : null;
+  }
   let mood = {}; let nextPhrase = 0, nextRhyme = 0, nextCreak = 0, nextCrackle = 0, gust = 0;
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -237,23 +252,14 @@ G.Audio = (function () {
       else ac.decodeAudioData(b64buf(G.MUSIC[want])).then(b => { musicBuf[want] = b; play(b); }).catch(e => console.warn('music', e));
     },
     // ---------- 台词配音：按当前语言（中/英）、角色与台词文字找到对应的录音，返回时长（毫秒） ----------
+    hasVoice(text, who) { return !!findVoice(text, who); },
     async voice(text, who) {
-      const en = !!(G.I18N && G.I18N.isEn && G.VOICES_EN);
-      const bank = en ? G.VOICES_EN : G.VOICES;
-      if (!ac || (!bank && !G.VOICES)) return 0;
+      if (!ac) return 0;
       const my = ++voiceSeq; this.stopVoice();   // 新的一句开始，上一句立刻停，绝不叠在一起
       if (G.skipFast) return 0;   // 正在快进跳过剧情：不念
-      const rawKey = normLine(text);
-      const roleHint = !who ? 'narrator' : /祖父|沈老/.test(who) ? 'grandpa' : /母亲|柳氏/.test(who) ? 'mother' : /父亲|沈德/.test(who) ? 'father' : /沈安|小孩|弟弟|井里/.test(who) ? 'boy' : '';
-      const pickFrom = b => {
-        if (!b) return null;
-        const k = (roleHint && b[roleHint + '|' + rawKey]) ? (roleHint + '|' + rawKey) : rawKey;
-        return b[k] ? [k, b[k]] : null;
-      };
-      let hit = pickFrom(bank), usedEn = en && !!hit;
-      if (!hit && en) { hit = pickFrom(G.VOICES); usedEn = false; }
-      if (!hit) return 0;
-      const [key, v] = hit;
+      const found = findVoice(text, who);
+      if (!found) return 0;
+      const { key, v, usedEn } = found;
       const cacheKey = (usedEn ? 'en|' : 'zh|') + key;
       const [role, b64] = v; const rate = { grandpa: 0.97, father: 1, mother: 1, boy: 1.04, narrator: 1 }[role] || 1;
       let buf = voiceBuf[cacheKey];
