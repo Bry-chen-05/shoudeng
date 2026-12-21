@@ -134,10 +134,11 @@ G.I18N = (function () {
     '沈平': 'Shen Ping',
 
     // ---- 五条祠规 ----
-    '灯灭之前，不许和家人说起命灯。': 'Never speak of the Life Lamps to the family before the flames go out.',
-    '半夜若看见家人进祠堂，那不是你的家人，不要跟，不要叫。': 'If you see family enter the hall at midnight, they are not yours—do not follow, do not call.',
+    // 门口五条规矩的英文和 3D 木板贴图（textures.js 的 RULES_EN）一字不差，免得面板和墙上说法不一样
+    '灯灭之前，不许和家人说起命灯。': 'Before the lamps go out, never speak of them to the family.',
+    '半夜若看见家人进祠堂，那不是你的家人，不要跟，不要叫。': 'If you see family at midnight, it is not them. Do not follow or call.',
     '每盏灯只认自己的主人。': 'Each lamp knows only its own master.',
-    '灯前不许叫名字。': 'Never speak a name before the lamps.',
+    '灯前不许叫名字。': 'Never call anyone by name before the lamps.',
     '子时之后不许回头看灯。': 'After midnight, never look back at the lamps.',
 
     // ---- 日期与天气卡 ----

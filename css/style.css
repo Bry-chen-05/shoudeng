@@ -90,7 +90,7 @@ table.reg td { padding: 9px 8px; border-bottom: 1px solid #c4ad86; height: 44px;
   border-radius: 38% 62% 48% 52% / 60% 45% 55% 40%; filter: blur(.6px); opacity: .92; }
 .blotrow:hover .blot { opacity: 1; box-shadow: 0 0 0 1px rgba(142,29,20,.35); }
 .blotrow.looked .blot { opacity: .7; }
-.sig { margin-top: 20px; font-size: 16px; }
+.sig { margin-top: 20px; font-size: 16px; line-height: 1.6; padding-bottom: 4px; }   /* 签名的手写字下沿（g、p）别被裁掉 */
 
 /* 铜字锁 */
 .lock { display: flex; gap: 16px; justify-content: center; margin: 24px 0 14px; }

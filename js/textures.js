@@ -477,6 +477,10 @@ G.Tex = (function () {
         }
         ctx.lineTo(w, h); ctx.fill();
       }
+      // 左右两头淡出：宽屏下远山那几张平面的边不会露成一刀切
+      const fade = ctx.createLinearGradient(0, 0, w, 0);
+      fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.2, 'rgba(0,0,0,1)'); fade.addColorStop(0.8, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = fade; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
     });
   }
   // 火苗：底部偏蓝、芯子发白、外焰橙红，整体糊开，没有硬边
