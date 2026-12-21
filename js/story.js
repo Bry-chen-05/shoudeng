@@ -248,7 +248,8 @@ G.Story = function (world, player, camera) {
       }
       if (/规矩|木板|第二条|门|rule|board|door|tear/.test(q)) {
         if (n <= 5) return '「门口的规矩，一条也不许破。子时以后别待在前堂，看见人也别叫……记住了，都是为了家里安生。」';
-        if (n <= 7) return '「……祠规本来只有三条。门口多出来的那两条，字迹稚嫩得很……那条让人夜里互相躲着的规矩，你去撕了吧。」';
+        if (n === 6 && !S.flags.torn) return '「……祠规本来只有三条。门口多出来的那两条，字迹稚嫩得很……你昨夜在后堂看见的，到底是谁？」';   // 不替玩家说出该撕哪一条
+        if (n <= 7) return '「……祠规本来只有三条。门口多出来的那两条，字迹稚嫩得很，像个孩子写的。」';
         return '「门口的规矩，是你自己十二年前写下的。你不记得自己已经死了，只想让一家人永远别说破、永远留在这座祠堂里。」';
       }
       if (/后堂|帘|牌位|暗格|第五|镜|back|curtain|tablet|fifth|mirror/.test(q)) {
@@ -300,6 +301,18 @@ G.Story = function (world, player, camera) {
     document.querySelectorAll('.ask-pill').forEach(b => b.onclick = () => { inp.value = b.textContent.replace(/^◆\s*/, ''); run(b.dataset.q); });
     document.getElementById('askGo').onclick = () => { if (inp.value.trim()) run(inp.value.trim()); };
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && inp.value.trim()) run(inp.value.trim()); });
+  }
+  // 第 6 天：门口五条规矩，点一条撕下来。选错不罚，面板里说一句为什么不是它，可以重选
+  function rulePanel(o) {
+    A.paper();
+    const items = G.Tex.RULES.map((r, i) => `<li><button class="rulePick" data-i="${i}">${r}</button></li>`).join('');
+    UI.openPanel(`<h2>${o.title}</h2><p class="dim center">${o.desc}</p><ol class="rules pick">${items}</ol><p class="dim center ruleMsg" id="ruleMsg"></p>`, 'paper');
+    document.querySelectorAll('.rulePick').forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (i === o.answer) { UI.closePanel(); G.Main.relock(); o.onOk(); return; }
+      A.clunk(); b.classList.add('nope');
+      const msg = o.wrong(i); document.getElementById('ruleMsg').textContent = G.I18N ? G.I18N.t(msg) : msg;
+    });
   }
   function confirmPanel(title, text, yes, no, onYes, onNo) {
     UI.openPanel(`<h2>${title}</h2><p>${text}</p><div class="center"><button class="act" id="cy">${yes}</button><button class="act ghost" id="cn">${no}</button></div>`, 'paper', () => { if (onNo && !answered) onNo(); });
@@ -660,7 +673,7 @@ G.Story = function (world, player, camera) {
 
   // 传给每一天的工具箱
   const C = {
-    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, beidouPanel, mendNotePanel, askGrandpaPanel, notePanel, confirmPanel,
+    S, W, R, P, UI, A, say, narr, wait, step: setStep, clue, give, take, has, lockPanel, orderPanel, beidouPanel, mendNotePanel, askGrandpaPanel, notePanel, confirmPanel, rulePanel,
     climb, tip: (t) => UI.tip(t, (day().helper || '祖父') + '：'), fmt, CN, refresh: refreshObjective, totalClues, TOTAL,
     trHtml: s => (G.I18N ? G.I18N.html(s) : s),
     g: (t, dur, cb) => say(day().n >= 5 && day().n < 10 ? '祖父（病中）' : '祖父', t, dur, cb),
@@ -680,7 +693,7 @@ G.Story = function (world, player, camera) {
       ${egg ? `<p>弟弟在名册上，一笔一画地补上了你的名字：沈平。</p><p>名册的最后一页，是十二年前一行歪歪扭扭的小字：</p><p class="kai big2">我想留下来。</p><p>现在，你可以走了。</p>`
             : `<p>第五盏灯灭了。</p><p>年初一的早上，四盏灯都还亮着。祠堂里再也没有人半夜剪灯芯。</p><p>名册上“阿平”那一页，墨迹慢慢淡了下去。</p>`}
       <p class="credit">配乐：《Zen Garden》 Silverman Sound（silvermansound.com），CC BY 4.0</p>
-      <p class="credit">配音：Qwen3-TTS-1.7B（祖父十日病情递进配音、旁白）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）</p>
+      <p class="credit">配音：Qwen3-TTS-1.7B（祖父十日病情递进配音、旁白、英文版全部配音）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）</p>
       <div class="center"><button class="act" id="again">从头再玩</button></div></div>`, "ending");
     document.getElementById('again').onclick = () => { clearSave(); location.reload(); };
     clearSave();

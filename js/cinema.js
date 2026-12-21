@@ -162,14 +162,17 @@ G.Cine = (function () {
       // v3.2 床与棺材来回闪（克制节奏，严格 < 2 Hz 避免光敏不适；仅显现盖白布的七岁平儿与旧薄棺，绝无活人家人）
       W.setLight({ sky: 0x090b10, hemi: 0.16, hemiSky: 0x384658, sun: 0, fill: 0.08, side: 0.08, candles: 0.7, bounce: 0, fog: 0.05, fogColor: 0x090b10 });
       W.set('east', 0); W.set('grandpa', 'none'); W.candleOut(false);
-      if (R.coffinLight) R.coffinLight.intensity = 2.4;
+      if (R.coffinLight) { R.coffinLight.visible = true; R.coffinLight.intensity = 6; }
+      // 床和棺用同一个机位：从祖父床尾那边斜着看过去，换的只是“那里躺着什么”
       const showBed = (isCoffin, fov) => {
         if (R.beddingGroup) R.beddingGroup.visible = !isCoffin;
+        if (R.beddingQuilt) R.beddingQuilt.visible = false;   // 平铺的被子和软枕换成被身子顶起来的那床、头底下的硬枕
+        if (R.beddingPillow) R.beddingPillow.visible = false;
         W.show('pingOnBed', !isCoffin);
         W.show('pingCoffin', isCoffin);
         const cam = G.Main.camera;
-        cam.position.set(4.48, 1.38, 1.06);
-        cam.lookAt(5.52, 0.34, 1.98);
+        cam.position.set(5.85, 1.4, 0.15);
+        cam.lookAt(5.4, 0.42, 2.0);
         cam.fov = fov; cam.updateProjectionMatrix();
       };
       const cutFlash = async (isCoffin, holdMs, fov, sfx) => {
@@ -181,26 +184,28 @@ G.Cine = (function () {
         $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 1;
         await wait(190);
       };
-      showBed(false, 48);
+      showBed(false, 56);
       await black(false, 650);
       await wait(750);
       $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 1;
       await wait(200);
-      await cutFlash(true, 680, 42, () => A.knock && A.knock());
-      await cutFlash(false, 520, 39);
-      await cutFlash(true, 740, 36, () => A.bell && A.bell(0.45));
-      await cutFlash(false, 460, 34);
+      await cutFlash(true, 680, 54, () => A.knock && A.knock());
+      await cutFlash(false, 520, 52);
+      await cutFlash(true, 740, 50, () => A.bell && A.bell(0.45));
+      await cutFlash(false, 460, 48);
       // 最后一帧定格薄棺，铺盖边蜡烛吹灭归于漆黑
-      showBed(true, 32);
+      showBed(true, 46);
       $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 0;
       await wait(720);
       A.blow && A.blow(); W.candleOut(true);
-      if (R.coffinLight) R.coffinLight.intensity = 0.55;
+      if (R.coffinLight) R.coffinLight.intensity = 1.4;
       await wait(450);
       await black(true, 1500);
       if (R.beddingGroup) R.beddingGroup.visible = true;
+      if (R.beddingQuilt) R.beddingQuilt.visible = true;
+      if (R.beddingPillow) R.beddingPillow.visible = true;
       W.show('pingOnBed', false); W.show('pingCoffin', false);
-      if (R.coffinLight) R.coffinLight.intensity = 0;
+      if (R.coffinLight) { R.coffinLight.intensity = 0; R.coffinLight.visible = false; }
       W.candleOut(false);
 
       W.setLight(G.LIGHT.night(G.DAYS[9])); A.setMood({ music: 'qin', wind: 0.6 }); W.set('snow', 'fall');
@@ -254,16 +259,17 @@ G.Cine = (function () {
       W.set('fifthOut', true); W.set('main', 1); W.set('snow', 'fall');
       W.setLight({ sky: 0x3b4452, hemi: 0.42, hemiSky: 0x8ea0b5, sun: 2.0, sunColor: 0xffd098, fill: 0.45, yard: 0.55, yardColor: 0xd8c8b4, lamps: 2.8, candles: 1.4, fog: 0.022, fogColor: 0x3c434e });
       if (R.endingMist) R.endingMist.visible = true;
-      if (R.endingWinGlow) R.endingWinGlow.intensity = 3.2;
+      if (R.endingWinGlow) { R.endingWinGlow.visible = true; R.endingWinGlow.intensity = 3.2; }
       if (R.paperGlow) { R.paperGlow.color.setHex(0xffb868); R.paperGlow.opacity = 0.52; }
       A.setMood({ music: 'qin', wind: 0.18, birds: true });
-      const dawn = move({ p0: [-0.25, 1.38, 4.1], p1: [0.35, 3.15, 8.2], l0: [0, 1.55, -2.0], l1: [0, 2.25, -4.5], dur: 17500, fov0: 48, fov1: 54, ease: easeOut });
+      // 从前堂门口一路升起、退到大门外头，回望整座祠堂和后面几层远山
+      const dawn = move({ p0: [-0.25, 1.38, 4.1], p1: [0.5, 6.2, 13.5], l0: [0, 1.55, -2.0], l1: [0, 3.6, -8], dur: 17500, fov0: 48, fov1: 50, ease: easeOut });
       await all([dawn, (async () => { await black(false, 2600); await caps([['这一次，他们看见了他。<br>也终于放了手。', 3800], ['放手才是爱。<br>被记住，才是超度。', 4600, 'big']]); })()]);
       // 尾声
       if (egg) {
         await black(true, 1200);
         if (R.endingMist) R.endingMist.visible = false;
-        if (R.endingWinGlow) R.endingWinGlow.intensity = 0;
+        if (R.endingWinGlow) { R.endingWinGlow.intensity = 0; R.endingWinGlow.visible = false; }
         W.set('snow', false);
         W.setLight(G.LIGHT.golden);
         const book = move({ p0: [2.2, 1.45, 1.55], p1: [2.45, 1.2, 1.9], l0: [2.9, 0.8, 2.05], l1: [2.9, 0.8, 2.05], dur: 12000, fov0: 44, fov1: 34, shake: 0.3 });
@@ -274,10 +280,12 @@ G.Cine = (function () {
       await black(true, 2200);
     } catch (e) { if (e !== SKIP) console.error(e); else G.Audio.stopVoice && G.Audio.stopVoice(); }
     if (R.beddingGroup) R.beddingGroup.visible = true;
+    if (R.beddingQuilt) R.beddingQuilt.visible = true;
+    if (R.beddingPillow) R.beddingPillow.visible = true;
     W.show('pingOnBed', false); W.show('pingCoffin', false);
-    if (R.coffinLight) R.coffinLight.intensity = 0;
+    if (R.coffinLight) { R.coffinLight.intensity = 0; R.coffinLight.visible = false; }
     if (R.endingMist) R.endingMist.visible = false;
-    if (R.endingWinGlow) R.endingWinGlow.intensity = 0;
+    if (R.endingWinGlow) { R.endingWinGlow.intensity = 0; R.endingWinGlow.visible = false; }
     W.candleOut(false);
     shadows.forEach(s => s.remove());
     end();

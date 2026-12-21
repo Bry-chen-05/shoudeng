@@ -844,6 +844,18 @@ G.I18N = (function () {
     '看看 · 冻住的石板': 'Inspect · Frozen Well Slab',
     '（井里有个孩子在唱歌。石板压着一条生锈的铁链，旧铜锁环上系着半截焦黑灯芯布条；石板边也冻死在井沿上。）': '(A child sings from below. A rusted iron chain pins the stone slab—a scorched scrap of wick-cloth tied to its padlock—and ice seals the rim.)',
     '（铁链解开了。可石板边缘冻死在井沿的冰里，缝里透着铁锈印，徒手推不动。）': '(The iron chain falls loose—yet the stone slab is frozen solid into the rim, rust streaks marking an old pry-gap.)',
+    // ---- v3.3 Claude：第 6 天推理（门口哪条规矩在骗人） ----
+    '门口的规矩里，有一条在骗人。撕掉它': 'One of the rules on the front door board is a lie. Tear it down',
+    '撕下 · 门口的一条规矩': 'Tear Off · A Door Rule',
+    '撕下哪一条？': 'Which one will you tear down?',
+    '（这一条字迹稚嫩……它不让人说话，可它没骗人。）': '(The handwriting is childish... It forbids speaking, but it tells no lie.)',
+    '（这是祖父定下的老规矩，名册前头写着。）': '(This is one of Grandfather\'s old rules. It is written at the front of the Registry.)',
+    '昨夜……帘子后头那个女人……是谁？': 'Last night... the woman behind the curtain... who was she?',
+    '早上量的灯……谁那盏少了整整一寸……一点没接回来？': 'The lamps you measured this morning... whose lost a whole cun... and got none of it back?',
+    '是你娘……第二条说那不是你的家人……撕第二条。': 'It was your mother... Rule two says it is not your family... Tear down rule two.',
+    '……门口那几条规矩……有一条……是骗人的……': '...Those rules by the door... one of them... is a lie...',
+    '「……祠规本来只有三条。门口多出来的那两条，字迹稚嫩得很……你昨夜在后堂看见的，到底是谁？」': '"...There were only ever three hall rules. The two extra ones by the door are in a child\'s hand... Who was it you saw in the Rear Hall last night?"',
+    '「……祠规本来只有三条。门口多出来的那两条，字迹稚嫩得很，像个孩子写的。」': '"...There were only ever three hall rules. The two extra ones by the door are in a child\'s hand—as if a child wrote them."',
     // ---- v3.1.1 Claude：提示收短（祖父口吻）、开场字幕补译 ----
     '安儿藏的那张纸条……对着名册看。': 'That slip An hid... read it against the Registry.',
     '剪了一寸给他爹。可灯一夜要烧掉一分……他爹那盏，实打实多了几分？': 'He cut one cun for his father. But a lamp burns one fen a night... so how much did his father\'s lamp truly gain?',
@@ -988,7 +1000,7 @@ G.I18N = (function () {
     ['名册的最后一页，是十二年前一行歪歪扭扭的小字：', 'On the last page lies a crooked note from twelve years ago:'],
     ['年初一的早上，四盏灯都还亮着。祠堂里再也没有人半夜剪灯芯。', 'On New Year\'s morning, all four lamps burn bright. No one cuts wicks at midnight anymore.'],
     ['配乐：《Zen Garden》 Silverman Sound（silvermansound.com），CC BY 4.0', 'Music: "Zen Garden" by Silverman Sound (CC BY 4.0)'],
-    ['配音：Qwen3-TTS-1.7B（祖父十日病情递进配音、旁白）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）', 'Voice: Qwen3-TTS-1.7B (Grandfather in 3 declining stages, Narrator) + F5-TTS (AISHELL-3, Apache 2.0)'],
+    ['配音：Qwen3-TTS-1.7B（祖父十日病情递进配音、旁白、英文版全部配音）与 F5-TTS（参考 AISHELL-3 语音数据集，Apache 2.0）', 'Voice: Qwen3-TTS-1.7B (all English voice acting; Grandfather in 3 declining stages) + F5-TTS (Mandarin family voices, AISHELL-3, Apache 2.0)'],
   ];
 
   function html(str) {

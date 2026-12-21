@@ -226,7 +226,9 @@
       await clue('stars'); await closeP(); await idle();
       await act('tablet'); await clue('father'); await idle();
       await act('bowl'); await clue('bowlAgain'); await idle();
-      await act('rules'); await until(() => S.step === 'evening', 5000); await idle();
+      // 门口哪条规矩在骗人：先点错一条（第 1 条，看面板里的提示），再撕第二条
+      await act('rules'); await sleep(700); await click('.rulePick[data-i="0"]', 900); await click('.rulePick[data-i="1"]', 600);
+      await until(() => S.step === 'evening', 5000); await idle();
       await boy();
     },
     async 7() {

@@ -442,11 +442,11 @@ G.LIGHT = {
       setup(c) { base(c, 6); c.W.set('inner', 0); c.W.show('pole', true); },
       start(c) { c.narr('（大雪封了山。）', 2600); },
       afterMeasure(c) { c.g('昨夜……帘子后头有光……你去后堂看看……', null, () => c.step('pole')); },
-      obj: { pole: '设法进后堂内间看看', inner: '进内间看看', tear: '撕掉门口规矩的第二条：“半夜若看见家人进祠堂，那不是你的家人”', evening: OBJ_EVENING },
+      obj: { pole: '设法进后堂内间看看', inner: '进内间看看', tear: '门口的规矩里，有一条在骗人。撕掉它', evening: OBJ_EVENING },
       hints: {
         pole: ['帘钩上……挂着什么？去看看。', '那是浸了灯油的麻丝……西厢放油的那头，找找。', '西厢墙角那根长竹竿……拿来挑帘钩。'],
         inner: ['进去……看看就回来……', '那面蒙着布的铜镜……去看看。'],
-        tear: ['门口那块木板，第二条……', '那条规矩，让他们夜里互相躲着……撕了它。', '去门口，把第二条撕下来。'],
+        tear: ['昨夜……帘子后头那个女人……是谁？', '早上量的灯……谁那盏少了整整一寸……一点没接回来？', '是你娘……第二条说那不是你的家人……撕第二条。'],
       },
       clues: {
         dream: { t: '娘梦里叫平儿', d: '弟弟问你叫什么。“阿平。”他说：“娘梦里也叫平儿。”' },
@@ -475,11 +475,20 @@ G.LIGHT = {
         } },
         tablet: { p: () => '看看 · 牌位前', use(c) { c.narr('（蒲团还是温的。好像刚有人跪过。）'); c.say('父亲（远远的回声）', '列祖列宗，要拿就拿我的，别拿安儿的。', 4000, () => c.clue('father')); } },
         bowl: { p: () => '看看 · 小碗', use(c) { c.narr('（那只小碗又摆上了。碗边还有一点温热的米汤，旁边青砖上沾着几滴灯油印。）', 4200); c.clue('bowlAgain'); } },
-        rules: { p: c => c.S.step === 'tear' ? '撕下 · 第二条规矩' : '读 · 门口的规矩', use(c) {
+        // 第 6 天的推理：门口五条规矩里，哪一条在骗人？
+        // 依据：昨夜帘后那个女人剪了自己的灯芯接到小灯上；今早量灯，只有柳氏那盏少了整整一寸、一点没接回来（父子各少六分 = 剪一寸、接回半寸）
+        // → 那个女人就是母亲，第二条“那不是你的家人”是假话。第 1 条也是后加的（第 2 天“只有三条的规矩”），可它没说假话。
+        rules: { p: c => c.S.step === 'tear' ? '撕下 · 门口的一条规矩' : '读 · 门口的规矩', use(c) {
           if (c.S.step !== 'tear') return c.notePanel('祠规', `<ol class="rules">${G.Tex.RULES.map(r => `<li>${r}</li>`).join('')}</ol>`);
-          c.S.flags.torn = true; c.W.show('ruleTorn', true); c.A.paper();
-          c.narr('（你把第二条撕了下来。纸背上的墨，渗进木头里，好多年了。）', 4000);
-          evening(c);
+          c.rulePanel({
+            title: '门口的规矩', desc: '撕下哪一条？', answer: 1,
+            wrong: i => i === 0 ? '（这一条字迹稚嫩……它不让人说话，可它没骗人。）' : '（这是祖父定下的老规矩，名册前头写着。）',
+            onOk() {
+              c.S.flags.torn = true; c.W.show('ruleTorn', true); c.A.paper();
+              c.narr('（你把第二条撕了下来。纸背上的墨，渗进木头里，好多年了。）', 4000);
+              evening(c);
+            },
+          });
         } },
         window: boyWindow(['哥哥，你叫什么？', '……阿平？', '娘梦里，也叫平儿。'], 'dream'),
       },
@@ -746,7 +755,7 @@ G.LIGHT = {
     });
     document.getElementById('lockBtn').onclick = e => { e.target.outerHTML = c.trHtml('<p class="note">箱底压着一把孩子戴的长命锁，锁上刻着一个“平”字。</p>'); c.clue('lock'); };
   }
-  function innerSeen(c) { if (c.S.step === 'inner') { c.step('tear'); setTimeout(() => c.g('……门口的规矩……第二条……是谁写的……'), 1500); } }
+  function innerSeen(c) { if (c.S.step === 'inner') { c.step('tear'); setTimeout(() => c.g('……门口那几条规矩……有一条……是骗人的……'), 1500); } }
   function eggReady(c) { return c.totalClues() >= c.TOTAL(); }
   async function ending(c) {
     c.S.step = 'ending'; c.UI.objective(''); c.UI.prompt(null); c.UI.tip(null);

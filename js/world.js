@@ -590,58 +590,85 @@ G.World = {
       box(1.9, 0.03, 0.95, std({ color: 0x8a7650, roughness: 1 }), 0, 0.015, 0, { parent: mat });            // 草席
       const qg = new T.BoxGeometry(1.45, 0.1, 0.86, 16, 2, 10); const qp = qg.attributes.position;          // 被子：边缘塌下去、软一点
       for (let i = 0; i < qp.count; i++) { const x = qp.getX(i), y = qp.getY(i), z = qp.getZ(i); const e = Math.max(Math.abs(x) / 0.725, Math.abs(z) / 0.43); if (y > 0) qp.setY(i, y - Math.pow(e, 6) * 0.07 + Math.sin(x * 9) * 0.006); }
-      qg.computeVertexNormals(); const q = new T.Mesh(qg, std({ map: qt, roughness: 1 })); q.position.set(0.17, 0.08, 0); q.castShadow = q.receiveShadow = true; mat.add(q);
-      const pl = new T.Mesh(new T.CapsuleGeometry(0.07, 0.42, 6, 12), std({ color: 0x8a7a62, roughness: 1 })); pl.rotation.x = Math.PI / 2; pl.scale.set(1.1, 1, 0.75); pl.position.set(-0.72, 0.085, 0); pl.castShadow = true; mat.add(pl); }
+      qg.computeVertexNormals(); const q = new T.Mesh(qg, std({ map: qt, roughness: 1 })); q.position.set(0.17, 0.08, 0); q.castShadow = q.receiveShadow = true; mat.add(q); refs.beddingQuilt = q;
+      const pl = new T.Mesh(new T.CapsuleGeometry(0.07, 0.42, 6, 12), std({ color: 0x8a7a62, roughness: 1 })); pl.rotation.x = Math.PI / 2; pl.scale.set(1.1, 1, 0.75); pl.position.set(-0.72, 0.085, 0); pl.castShadow = true; mat.add(pl); refs.beddingPillow = pl; }
     tag(mat, 'bedding'); refs.beddingGroup = mat;
-    // v3.2 结局演出专用（平时隐藏）：① 铺盖上躺着七岁平儿（白布盖脸）；② 同位置一口旧薄木棺
-    { const clothMat = std({ color: 0xcfc4ae, roughness: 0.96, side: T.DoubleSide });
-      const pingOnBed = group(5.6, 0, 2.0); prop('pingOnBed', pingOnBed, false);
-      // 七岁孩子身量（约 1.05m）静静躺在被褥下，脸盖着泛黄粗麻白布
-      const torso = new T.Mesh(new T.CapsuleGeometry(0.11, 0.56, 6, 14), std({ color: 0x26324a, roughness: 1 }));
-      torso.rotation.z = Math.PI / 2; torso.scale.set(0.72, 1, 1.35); torso.position.set(0.06, 0.16, 0); pingOnBed.add(torso);
-      const head = new T.Mesh(new T.SphereGeometry(0.115, 14, 12), clothMat);
-      head.scale.set(1.12, 0.72, 0.96); head.position.set(-0.56, 0.17, 0); pingOnBed.add(head);
-      // 盖脸布自然垂褶
-      const veilGeo = new T.PlaneGeometry(0.46, 0.42, 8, 8);
-      const vp = veilGeo.attributes.position;
-      for (let i = 0; i < vp.count; i++) {
-        const vx = vp.getX(i), vy = vp.getY(i);
-        const r = Math.hypot(vx * 2.4, vy * 2.6);
-        vp.setZ(i, Math.max(0, 0.085 - r * 0.065) + Math.sin(vx * 18) * 0.008);
-      }
-      veilGeo.computeVertexNormals();
-      const veil = new T.Mesh(veilGeo, clothMat); veil.rotation.x = -Math.PI / 2; veil.position.set(-0.55, 0.175, 0); pingOnBed.add(veil);
-
-      // 一口旧薄木棺（中式七岁孩童薄棺：头宽尾窄、暗旧杉木、两条木长凳垫底、棺盖微缝透出一角白布）
-      const pingCoffin = group(5.6, 0, 2.0); prop('pingCoffin', pingCoffin, false);
-      const cofWood = std({ map: tex(X.wood(29, [26, 17, 11], [54, 36, 22])), roughness: 0.88 });
-      const cofDark = std({ color: 0x1a110a, roughness: 0.92 });
-      // 两条垫棺矮木凳
-      for (const bx of [-0.46, 0.44]) {
-        box(0.14, 0.05, 0.68, cofDark, bx, 0.21, 0, { parent: pingCoffin });
-        for (const bz of [-0.26, 0.26]) box(0.05, 0.21, 0.05, cofDark, bx, 0.105, bz, { parent: pingCoffin });
-      }
-      // 梯形薄棺箱身（x: -0.78 头宽 0.56/高 0.42 → +0.66 尾窄 0.36/高 0.32）
-      const mkTrap = (len, w0, w1, h0, h1, matC) => {
-        const g = new T.BoxGeometry(len, 1, 1, 1, 1, 1);
-        const p = g.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-          const x = p.getX(i), k = (x / len) + 0.5;
-          const w = w0 + (w1 - w0) * k, h = h0 + (h1 - h0) * k;
-          p.setZ(i, p.getZ(i) * w);
-          p.setY(i, (p.getY(i) + 0.5) * h);
-        }
-        g.computeVertexNormals();
-        return new T.Mesh(g, matC);
+    // v3.2 结局演出专用（平时隐藏）：① 铺盖上躺着七岁平儿（被子盖到下巴，脸上盖着白布）；② 同一个位置停着一口小薄棺
+    // 两样东西用同一个镜头来回切，所以位置、朝向一致：头都在 -x（枕头那头），脚朝 +x。
+    { const clothMat = std({ color: 0xd8cfba, roughness: 1, side: T.DoubleSide });
+      const g1 = (v, s) => Math.exp(-(v * v) / (2 * s * s));
+      const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      // 被子底下的身形（铺盖组坐标；七岁孩子约 1.1 米）：胸口、两条腿、脚尖把被子顶起来
+      const bodyH = (x, z) => {
+        const torso = 0.13 * ss(-0.57, -0.45, x) * (1 - ss(-0.08, 0.02, x)) * Math.exp(-Math.pow(Math.abs(z) / 0.13, 3));
+        const legs = (0.085 - 0.02 * ss(0, 0.4, x)) * ss(-0.12, 0, x) * (1 - ss(0.38, 0.46, x)) * Math.max(g1(z - 0.056, 0.045), g1(z + 0.056, 0.045));
+        const feet = 0.11 * g1(x - 0.43, 0.035) * Math.max(g1(z - 0.06, 0.04), g1(z + 0.06, 0.04));
+        return Math.max(torso, legs, feet);
       };
-      const cofBody = mkTrap(1.44, 0.58, 0.38, 0.38, 0.29, cofWood); cofBody.position.set(-0.04, 0.23, 0); cofBody.castShadow = cofBody.receiveShadow = true; pingCoffin.add(cofBody);
-      // 棺盖（略宽出边缘、微斜一丝细缝，缝中露出一角泛黄盖脸布）
-      const cofLid = mkTrap(1.50, 0.64, 0.44, 0.075, 0.06, cofWood); cofLid.position.set(-0.04, 0.60, 0.015); cofLid.rotation.y = 0.025; cofLid.castShadow = true; pingCoffin.add(cofLid);
-      // 棺头一角垂出的白麻布与旧红漆木榫条
-      const peekCloth = plane(0.24, 0.18, clothMat, -0.52, 0.59, 0.26, 0.12, { parent: pingCoffin }); peekCloth.rotation.x = 0.45;
-      box(0.05, 0.42, 0.60, cofDark, -0.75, 0.43, 0, { parent: pingCoffin });
-      box(0.04, 0.33, 0.40, cofDark, 0.68, 0.38, 0, { parent: pingCoffin });
-      const cofLight = new T.PointLight(0xc8d2dc, 0, 4.5, 2); cofLight.position.set(5.15, 1.85, 1.45); root.add(cofLight); refs.coffinLight = cofLight;
+      const quiltTop = (x, z) => { const e = Math.max(Math.abs(x - 0.17) / 0.725, Math.abs(z) / 0.43); return 0.13 - Math.pow(Math.min(1, e), 6) * 0.07 + bodyH(x, z); };
+      const pingOnBed = group(5.6, 0, 2.0); prop('pingOnBed', pingOnBed, false);
+      // 盖着人的被子：和铺盖上那床同一块布，只是被身子顶起来（演出时把原来那床平的藏起来）
+      const bq = new T.BoxGeometry(1.45, 0.1, 0.86, 72, 2, 40), bp = bq.attributes.position;
+      for (let i = 0; i < bp.count; i++) {
+        const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i); if (y <= 0) continue;
+        const e = Math.max(Math.abs(x) / 0.725, Math.abs(z) / 0.43);
+        bp.setY(i, y - Math.pow(e, 6) * 0.07 + Math.sin(x * 9) * 0.006 + bodyH(x + 0.17, z));
+      }
+      bq.computeVertexNormals();
+      const bodyQuilt = new T.Mesh(bq, refs.beddingQuilt.material); bodyQuilt.position.set(0.17, 0.08, 0); bodyQuilt.castShadow = bodyQuilt.receiveShadow = true; pingOnBed.add(bodyQuilt);
+      // 一只窄的硬枕（两头都压在布底下），头仰面枕在上面，整个盖在布底下
+      box(0.15, 0.085, 0.28, std({ color: 0x4a3c2c, roughness: 1 }), -0.71, 0.0725, 0, { parent: pingOnBed });
+      const HX = -0.69, HY = 0.19, RX = 0.098, RY = 0.082, RZ = 0.078;
+      const head = new T.Mesh(new T.SphereGeometry(1, 20, 14), std({ color: 0xb9ad98, roughness: 1 })); head.scale.set(RX * 0.9, RY * 0.9, RZ * 0.9); head.position.set(HX, HY, 0); pingOnBed.add(head);
+      // 盖脸的白布：顶着额头和鼻梁拱起来，四边塌到枕头和被头上，边上有几道褶
+      const floorAt = (x, z) => {
+        let f = 0.035;
+        { const d = Math.hypot(Math.max(0, Math.abs(x + 0.71) - 0.078), Math.max(0, Math.abs(z) - 0.143)); f = Math.max(f, 0.12 - d * 0.9); }   // 布搭在硬枕上，从枕边斜着垂下去（不会被枕角戳穿，也不成一个方块）
+        if (x > -0.555) f = Math.max(f, quiltTop(x, z));
+        return f;
+      };
+      const cg = new T.PlaneGeometry(0.44, 0.4, 44, 40); cg.rotateX(-Math.PI / 2); cg.rotateY(0.12);
+      const cp = cg.attributes.position;
+      for (let i = 0; i < cp.count; i++) {
+        const x = cp.getX(i) + HX + 0.03, z = cp.getZ(i), dx = x - HX;
+        const s = Math.hypot(dx / RX, z / RZ);
+        const yHead = s < 1 ? HY + (RY + 0.008) * Math.sqrt(1 - s * s) : -1;
+        const yDrape = HY + 0.047 - Math.max(0, s - 0.85) * 0.12;
+        const nose = 0.006 * g1(dx - 0.03, 0.016) * g1(z, 0.013);
+        const fold = 0.004 * Math.sin(x * 70 + z * 24) * Math.min(1, Math.max(0, s - 0.9));
+        cp.setXYZ(i, x, Math.max(yHead + nose, yDrape + fold, floorAt(x, z) + 0.005), z);
+      }
+      cg.computeVertexNormals();
+      const veil = new T.Mesh(cg, clothMat); veil.castShadow = veil.receiveShadow = true; pingOnBed.add(veil);
+
+      // 一口小薄棺：停在两条长凳上，头高头宽、脚低脚窄，棺盖拱起、头上那截探出去往上翘（一眼就认得出是棺材）
+      const pingCoffin = group(5.6, 0, 2.0); prop('pingCoffin', pingCoffin, false);
+      const cofWood = std({ color: 0x6a4c3a, map: tex(X.wood(29, [70, 52, 40], [110, 84, 64])), roughness: 0.38 });   // 旧黑漆，漆面的反光把棺材的弧线勾出来
+      const cofDark = std({ color: 0x1e140d, roughness: 0.9 });
+      for (const bx of [-0.42, 0.4]) {      // 两条长凳
+        box(0.16, 0.05, 0.66, cofDark, bx, 0.235, 0, { parent: pingCoffin });
+        for (const bz of [-0.27, 0.27]) box(0.05, 0.215, 0.05, cofDark, bx, 0.105, bz, { parent: pingCoffin });
+      }
+      const X0 = -0.62, LEN = 1.24, BASE = 0.26;
+      const kOf = x => Math.min(1, Math.max(0, (x - X0) / LEN));
+      const Hb = k => 0.5 - 0.22 * k, Wb = k => 0.52 - 0.16 * k;
+      // 把一个 1×1×1 的细分方块按函数捏成想要的形状：u 沿长（0 头 → 1 脚），v 由下到上，w 由 -1 到 1 横跨宽度
+      const shape = (segX, segZ, fn) => {
+        const g = new T.BoxGeometry(1, 1, 1, segX, 2, segZ), p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) { const v = fn(p.getX(i) + 0.5, p.getY(i) + 0.5, p.getZ(i) * 2); p.setXYZ(i, v[0], v[1], v[2]); }
+        g.computeVertexNormals(); return g;
+      };
+      const cofBody = new T.Mesh(shape(16, 6, (u, v, w) => [X0 + u * LEN, BASE + v * Hb(u), w * 0.5 * Wb(u) * (1 + 0.05 * Math.sin(Math.PI * v))]), cofWood);
+      cofBody.castShadow = cofBody.receiveShadow = true; pingCoffin.add(cofBody);
+      const LX0 = X0 - 0.15, LLEN = LEN + 0.19;
+      const cofLid = new T.Mesh(shape(40, 10, (u, v, w) => {
+        const x = LX0 + u * LLEN, k = kOf(x), over = Math.max(0, (X0 - x) / 0.15), tail = Math.max(0, (x - X0 - LEN) / 0.04);
+        const y0 = BASE + Hb(k) + 0.16 * over * over + 0.02 * tail;
+        return [x, y0 + v * (0.05 + 0.03 * (1 - k) + 0.06 * (1 - w * w)), w * 0.5 * (Wb(k) + 0.07) * (1 + 0.12 * over)];
+      }), cofWood);
+      cofLid.castShadow = cofLid.receiveShadow = true; pingCoffin.add(cofLid);
+      plane(Wb(0) - 0.08, Hb(0) - 0.1, cofDark, X0 - 0.004, BASE + Hb(0) / 2, 0, -Math.PI / 2, { parent: pingCoffin });   // 头档上嵌着的一块深色木板
+      const cofLight = new T.PointLight(0xc8d2dc, 0, 4.5, 2); cofLight.position.set(5.0, 1.9, 1.2); cofLight.visible = false; root.add(cofLight); refs.coffinLight = cofLight;   // 只在结局里打开：场景里点光源已经很多，平时不让它参与计算
     }
     // 祖父的木箱（两位数锁）
     const chest = group(6.6, 0, 0.75); refs.chestGroup = chest;
@@ -1004,7 +1031,7 @@ G.World = {
       });
       // 前堂窗格内侧暖光（结局门外回望时，从木格窗纸透出柔和的琥珀暖光）
       const endWinGlow = new T.PointLight(0xffb464, 0, 5.5, 2);
-      endWinGlow.position.set(-1.9, 1.65, DD - 0.18); root.add(endWinGlow); refs.endingWinGlow = endWinGlow;
+      endWinGlow.position.set(-1.9, 1.65, DD - 0.18); endWinGlow.visible = false; root.add(endWinGlow); refs.endingWinGlow = endWinGlow;
     }
     // 供桌香炉升起的香烟
     const SM = 70, smPos = new Float32Array(SM * 3), smAge = new Float32Array(SM);
