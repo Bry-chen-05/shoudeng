@@ -1111,6 +1111,8 @@ G.I18N = (function () {
     if (langBtn) langBtn.textContent = en ? '中文 / EN' : 'EN / 中文';
     const aiBtn = document.getElementById('aiCraftBtn');
     if (aiBtn) aiBtn.textContent = en ? 'AI Craft' : 'AI 制作说明';
+    const chBtn = document.getElementById('chaptersBtn');
+    if (chBtn) chBtn.textContent = en ? 'Chapters' : '章节';
     const sb = document.getElementById('startBtn');
     if (sb && !sb.dataset.preview) {
       const hasContinue = document.getElementById('continueBtn') && !document.getElementById('continueBtn').classList.contains('hidden');

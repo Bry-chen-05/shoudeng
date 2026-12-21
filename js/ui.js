@@ -111,7 +111,9 @@ G.UI = (function () {
     },
     async daycard(title, sub, ms = 2600) { ms = ms / (G.SPEED || 1);
       const tr = s => (G.I18N ? G.I18N.t(s) : s);
-      const el = $('daycard'); el.innerHTML = `<div class="t">${tr(title)}</div><div class="s">${sub ? tr(sub) : ''}</div>`;
+      let T = tr(title); const en = G.I18N && G.I18N.isEn;
+      if (en) { const m = /^Day (\d+)\b/.exec(T); if (m) T = 'DAY ' + m[1]; }   // 英文章节卡只留“DAY 3”，去掉“21st of 12th Month”这种直译
+      const el = $('daycard'); el.innerHTML = `<div class="t">${T}</div><div class="s">${sub ? tr(sub) : ''}</div>`;
       el.classList.add('show'); await new Promise(r => setTimeout(r, ms)); el.classList.remove('show');
       await new Promise(r => setTimeout(r, 900 / (G.SPEED || 1)));
     },

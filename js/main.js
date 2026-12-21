@@ -317,6 +317,28 @@ window.G = window.G || {};
       cb.addEventListener('click', () => begin(false, sv));
     }
   }
+  // 标题页“章节”：评委时间紧，可以直接跳到某一天（列表和暂停菜单里的章节快览是同一份）
+  if (!endingPreview) {
+    const bar = document.querySelector('#title .title-top-bar');
+    if (bar) {
+      const chip = document.createElement('button'); chip.id = 'chaptersBtn'; chip.className = 'title-chip';
+      chip.textContent = (G.I18N && G.I18N.isEn) ? 'Chapters' : '章节'; bar.appendChild(chip);
+      const ov = document.createElement('div'); ov.id = 'titleChapters'; document.body.appendChild(ov);
+      chip.addEventListener('click', () => {
+        const en = G.I18N && G.I18N.isEn;
+        const days = [...document.querySelectorAll('#pause button[data-day]')].map(b => `<button data-day="${b.dataset.day}">${b.textContent}</button>`).join('');
+        ov.innerHTML = `<div class="box"><h3>${en ? 'Chapters' : '章节'}</h3><p>${en ? 'Short on time? Start from any of these days. Earlier days are skipped.' : '时间紧？可以直接从下面某一天开始，前面几天会跳过。'}</p>${days}<button class="close">${en ? 'Back' : '返回'}</button></div>`;
+        ov.classList.add('show');
+      });
+      ov.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) { if (e.target === ov) ov.classList.remove('show'); return; }
+        ov.classList.remove('show'); if (b.classList.contains('close')) return;
+        const n = +b.dataset.day; story.S.recorded = n - 1; story.S.signed = n > 1;   // 和暂停菜单的“章节快览”一样：前面几天当作记过、签过名
+        begin(false, { day: n });
+      });
+    }
+  }
   if ($('langToggle') && G.I18N) $('langToggle').addEventListener('click', () => G.I18N.toggle());
   if ($('aiCraftBtn') && G.I18N) $('aiCraftBtn').addEventListener('click', () => G.I18N.showAICraft());
   if (G.I18N) G.I18N.applyStaticDOM();
