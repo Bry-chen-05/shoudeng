@@ -80,7 +80,7 @@ G.Story = function (world, player, camera) {
     A.tick(); const cur = o.start.slice(); let solved = false;
     const draw = () => {
       const el = document.getElementById('ord');
-      const h = cur.map((t, i) => `<button class="tile ${sel === i ? 'sel' : ''}" data-i="${i}">${o.render ? o.render(t) : t}</button>`).join('');
+      const h = cur.map((t, i) => `<button class="tile ${sel === i ? 'sel' : ''}" data-i="${i}" data-v="${encodeURIComponent(t)}">${o.render ? o.render(t) : t}</button>`).join('');
       el.innerHTML = G.I18N ? G.I18N.html(h) : h;
       document.querySelectorAll('#ord .tile').forEach(b => b.onclick = () => {
         if (solved) return;
@@ -172,7 +172,7 @@ G.Story = function (world, player, camera) {
       const el = document.getElementById('mendGrid'); if (!el) return;
       el.innerHTML = cur.map((pid, i) => {
         const p = pieces[pid];
-        return `<button class="mend-piece ${p.edge} ${sel === i ? 'sel' : ''}" data-i="${i}">
+        return `<button class="mend-piece ${p.edge} ${sel === i ? 'sel' : ''}" data-i="${i}" data-p="${pid}">
           <span class="m-sub">${p.sub}</span>
           <span class="m-ch kai">${p.ch}</span>
         </button>`;

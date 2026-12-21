@@ -136,7 +136,7 @@
   async function order(target) {
     for (let i = 0; i < target.length; i++) {
       const tiles = [...document.querySelectorAll('#ord .tile')]; if (!tiles.length) return;
-      const j = tiles.findIndex((t, k) => k >= i && t.textContent === target[i]);
+      const j = tiles.findIndex((t, k) => k >= i && decodeURIComponent(t.dataset.v || '') === target[i]);   // 按原始值找，中英文都能解
       if (j !== i) { tiles[i].click(); await sleep(350); document.querySelectorAll('#ord .tile')[j].click(); await sleep(450); }
     }
     await sleep(1200);
@@ -236,8 +236,8 @@
       await act('well'); await sleep(1000); await idle();
       await act('well'); await sleep(2500);
       for (let i = 0; i < 4; i++) {        // 井底碎纸：拼成“我不想走。”
-        const want = ['我', '不', '想', '走。'][i], bs = [...document.querySelectorAll('.mend-piece')]; if (!bs.length) break;
-        const j = bs.findIndex(b => b.querySelector('.m-ch').textContent.trim() === want);
+        const bs = [...document.querySelectorAll('.mend-piece')]; if (!bs.length) break;   // 按碎片编号拼，中英文都能解
+        const j = bs.findIndex(b => +b.dataset.p === i);
         if (j >= 0 && j !== i) { bs[i].click(); await sleep(150); document.querySelectorAll('.mend-piece')[j].click(); await sleep(350); }
       }
       await sleep(1500); await click('#tally', 2500); await closeP(); await idle();

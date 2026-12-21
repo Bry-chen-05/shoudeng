@@ -633,6 +633,7 @@ G.I18N = (function () {
     '名册的最后一页，': 'On the very last page of the Registry,',
     '是十二年前一行歪歪扭扭的小字：': 'lies a crooked line written twelve years ago:',
     '我想留下来。': 'I want to stay.',
+    '我想留下来': 'I Want to Stay',
     '年初一的早上，四盏灯都还亮着。': 'On New Year\'s morning, all four lamps still burn bright.',
     '祠堂里，再也没有人半夜剪灯芯。': 'No one in the ancestral hall cuts wicks at midnight anymore.',
     '现在，你可以走了。': 'Now, you may rest.',
@@ -847,6 +848,21 @@ G.I18N = (function () {
     '看看 · 冻住的石板': 'Inspect · Frozen Well Slab',
     '（井里有个孩子在唱歌。石板压着一条生锈的铁链，旧铜锁环上系着半截焦黑灯芯布条；石板边也冻死在井沿上。）': '(A child sings from below. A rusted iron chain pins the stone slab—a scorched scrap of wick-cloth tied to its padlock—and ice seals the rim.)',
     '（铁链解开了。可石板边缘冻死在井沿的冰里，缝里透着铁锈印，徒手推不动。）': '(The iron chain falls loose—yet the stone slab is frozen solid into the rim, rust streaks marking an old pry-gap.)',
+    // ---- v3.1.1 Claude：提示收短（祖父口吻）、开场字幕补译 ----
+    '安儿藏的那张纸条……对着名册看。': 'That slip An hid... read it against the Registry.',
+    '剪了一寸给他爹。可灯一夜要烧掉一分……他爹那盏，实打实多了几分？': 'He cut one cun for his father. But a lamp burns one fen a night... so how much did his father\'s lamp truly gain?',
+    '四寸，一夜该烧到三寸九。量出来四寸四……多了五分。拨〇、五。': 'Four cun should burn down to 3.9 overnight. It measured 4.4... a gain of five fen. Dial 0, 5.',
+    '帘钩上……挂着什么？去看看。': 'Something\'s caught on the curtain hook... go and look.',
+    '那是浸了灯油的麻丝……西厢放油的那头，找找。': 'Hemp threads soaked in lamp oil... look where the oil is kept in the West Wing.',
+    '西厢墙角那根长竹竿……拿来挑帘钩。': 'The long bamboo pole in the West Wing corner... use it on the curtain hook.',
+    '那面蒙着布的铜镜……去看看。': 'The bronze mirror under the cloth... go and look.',
+    '那童谣……最后一句，唱的什么？': 'That rhyme... what did its last line say?',
+    '第五盏……在后堂。钥匙……在牌位架后头。': 'The fifth lamp... is in the Rear Hall. The key... is behind the tablet rack.',
+    '牌位架后头拿钥匙……西厢拿铁钎……先开锁，再撬。': 'Key from behind the tablet rack... prybar from the West Wing... unlock first, then pry.',
+    '腊月。': 'The twelfth month.',
+    '山坳里的沈家村。': 'The Shen village, deep in a mountain hollow.',
+    '子时。': 'Midnight.',
+    '两个人，谁也没有看见谁。': 'Two of them. Neither saw the other.',
     '（铁链已经解开了，可井口石板冻死在井沿上，得找件趁手的铁器撬动。）': '(The chain is unlocked, but the heavy stone slab is frozen fast—you need a sturdy iron tool to pry it loose.)',
   };
 
@@ -883,6 +899,10 @@ G.I18N = (function () {
 
   // 对混合 HTML 片段做安全文本替换（绝不破坏属性与事件 ID）
   const HTML_REPL = [
+    // 这几条要排在通用替换（“守岁”、“”。”）前面，否则会被拆成半中半英
+    ['一只小孩用的碗，母亲说是“给祖宗的”。碗底压着一张纸，是母亲的字：', 'A child\'s bowl Mother claimed was "for the ancestors." Beneath it lies her note:'],
+    ['守岁名单', 'New Year\'s Vigil List'],
+    ['</b>。</p>', '</b>.</p>'],
     ['<b>获得</b>　', '<b>Obtained</b> · '],
     ['<b>◆ 记下一条线索</b>', '<b>◆ Clue Logged</b> '],
     ['今天 ', 'Today '],
