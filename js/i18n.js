@@ -4,8 +4,9 @@ G.I18N = (function () {
   const KEY = 'shoudeng.lang';
   const urlLang = new URLSearchParams(location.search).get('lang');
   const savedLang = (() => { try { return localStorage.getItem(KEY); } catch (e) { return null; } })();
-  const autoLang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
-  let lang = (urlLang === 'en' || urlLang === 'zh') ? urlLang : (savedLang || autoLang);
+  // 比赛版默认英文（评分的大多是英文玩家）；玩家自己切过语言就记住，网址里 ?lang=zh 也能直接进中文
+  let lang = (urlLang === 'en' || urlLang === 'zh') ? urlLang : (savedLang === 'zh' || savedLang === 'en' ? savedLang : 'en');
+  if (G.loadVoices) G.loadVoices(lang);   // itch 版：先下载当前语言那一份配音
 
   // 精确词条映射表（涵盖开篇/结局 CG、全 10 天对白旁白、45 条线索、所有机关与 UI）
   const D = {
@@ -77,7 +78,7 @@ G.I18N = (function () {
     '北斗借寿': 'Big Dipper Ritual',
     '门口的规矩': 'The Hall Rules',
     '阿平是谁': 'Who is A-Ping?',
-    '后堂与第五盏灯': 'Back Hall & 5th Lamp',
+    '后堂与第五盏灯': 'Rear Hall & 5th Lamp',
     '母亲与父亲': 'Mother & Father',
     '「来了？有话就问吧……趁我还说得出话。」': '"You\'re here? Ask what you will... while I still have breath."',
     '「……想问什么，就直说吧。」': '"...If you have a question, speak plainly."',
@@ -101,7 +102,7 @@ G.I18N = (function () {
     '「门口的规矩，一条也不许破。子时以后别待在前堂，看见人也别叫……记住了，都是为了家里安生。」': '"Obey every rule on that board. Stay out of the Front Hall after midnight, and never call out if you see someone... It is for the family\'s peace."',
     '「……祠规本来只有三条。门口多出来的那两条，字迹稚嫩得很……那条让人夜里互相躲着的规矩，你去撕了吧。」': '"...There were only ever three rules. Those extra two were written in a child\'s hand... Go tear down the one forcing them to hide from each other in the dark."',
     '「门口的规矩，是你自己十二年前写下的。你不记得自己已经死了，只想让一家人永远别说破、永远留在这座祠堂里。」': '"You wrote those rules yourself twelve years ago. You forgot you had died—you only wanted everyone to stay silent in the dark so you could stay forever."',
-    '「别往后堂去！祖宗要清静，供桌前面的活干完就早点歇着。」': '"Stay out of the Back Hall! The ancestors require peace. Finish your chores and rest early."',
+    '「别往后堂去！祖宗要清静，供桌前面的活干完就早点歇着。」': '"Stay out of the Rear Hall! The ancestors require peace. Finish your chores and rest early."',
     '「……帘子后面暖和，是因为那里还点着一盏灯……内间的帘钩挂得高，你若真想看，就自己去看吧……」': '"...It\'s warm behind the curtain because another lamp burns there... The inner hook hangs high—if you must see, go look for yourself..."',
     '「牌位架底下的暗格里，第五盏灯亮了十二年。除夕夜拉开帘子，让全家人都看见吧……也该放手了。」': '"Beneath the tablets, the fifth lamp has burned for twelve years. On New Year\'s Eve, draw the curtain so they all see... It is time to let go."',
     '「柳氏心细，手上的烫伤不过是添灯油不小心沾的。小年以后她夜里常来祠堂，你别惊动她。」': '"Your mother—Lady Liu—is careful; those burns are only from refilling lamp oil. She often visits at night after Little New Year; do not disturb her."',
@@ -112,7 +113,7 @@ G.I18N = (function () {
     '「安儿小，爱瞎跑爱瞎画。他若在窗外跟你搭话，别跟着他乱跑。」': '"Little An is young—always running off and doodling. If he speaks to you through the window, don\'t wander off with him."',
     '「只有小孩子眼里干净，能看见你……他一直记挂着娘嘴里提过的那个哥哥。」': '"Only a child\'s eyes are pure enough to see you... He has always longed for the older brother his mother whispers of."',
     '「……有些事，现在问了我也不能说。先把手头的事做完，灯芯会替我告诉你。」': '"...Some truths I cannot speak yet. Finish today\'s work—the wicks will tell you in time."',
-    '「……咳……我记性越来越差了。你问的事，答案都在名册、后堂和阁楼里，自己去看吧……」': '"...*cough*... My memory fades. The answers lie in the registry, the Back Hall, and the attic—go see for yourself..."',
+    '「……咳……我记性越来越差了。你问的事，答案都在名册、后堂和阁楼里，自己去看吧……」': '"...*cough*... My memory fades. The answers lie in the registry, the Rear Hall, and the attic—go see for yourself..."',
 
     // ---- 角色名与称谓 ----
     '祖父': 'Grandfather',
@@ -168,7 +169,7 @@ G.I18N = (function () {
     '祖父在灯前，跪了一夜': 'Grandfather knelt before the lamp all night',
     '前堂': 'Front Hall',
     '西厢 · 祭器房': 'West Wing · Sacristy',
-    '后堂外间': 'Back Hall',
+    '后堂外间': 'Rear Hall',
     '西厢 · 画像箱': 'West Wing · Portrait Chest',
     '东厢 · 祖父的木箱': 'East Wing · Grandfather\'s Chest',
     '后堂帘后': 'Inner Chamber',
@@ -188,7 +189,7 @@ G.I18N = (function () {
     '子时。躲着，别出声': 'Midnight. Stay hidden and silent',
     '打开西厢的香烛柜': 'Unlock the incense cabinet in the West Wing',
     '把香烛摆上前堂的供桌': 'Place the incense and candles on the Front Hall altar',
-    '进后堂，按墙上的祭单摆好供台上的祭品': 'Enter the Back Hall and arrange offerings per the wall scroll',
+    '进后堂，按墙上的祭单摆好供台上的祭品': 'Enter the Rear Hall and arrange offerings per the wall scroll',
     '去西厢拿扫帚，把供桌底下扫干净': 'Get the broom from West Wing and sweep beneath the Front Hall altar',
     '用供桌底下找到的小钥匙，打开西厢的画像箱': 'Use the small key to unlock the Portrait Chest in the West Wing',
     '打开东厢祖父的木箱': 'Unlock Grandfather\'s wooden chest in the East Wing',
@@ -198,12 +199,12 @@ G.I18N = (function () {
     '井里有声音。去西厢拿铁钎，撬开天井的井口石板': 'A voice rises from the well. Get the iron rod in West Wing and pry the stone slab',
     '把后堂被挪乱的牌位，摆回原来的位置': 'Return the displaced ancestral tablets to their original silhouettes',
     '看看牌位架下弹开的暗格': 'Inspect the hidden niche that popped open beneath the tablets',
-    '把天井的梯子搬到后堂，爬上阁楼': 'Carry the courtyard ladder to Back Hall and climb to the attic',
+    '把天井的梯子搬到后堂，爬上阁楼': 'Carry the courtyard ladder to Rear Hall and climb to the attic',
     '在阁楼里找到平儿的东西': 'Find Ping\'s belongings in the attic',
     '打开阁楼里那只孩子的小木箱': 'Unlock the child\'s small wooden box in the attic',
     '天快黑了。门口的木板……好像可以写字了': 'Dusk falls. The rules board by the gate... seems ready for one more line',
-    '子时。全家按木板上的字，各自站到了自己的灯前。拉开后堂的帘子': 'Midnight. Everyone stands before their lamp as written. Draw the Back Hall curtain',
-    '子时。全家都在前堂。拉开后堂的帘子，让他们看见第五盏灯': 'Midnight. The whole family is here. Draw the Back Hall curtain to reveal the fifth lamp',
+    '子时。全家按木板上的字，各自站到了自己的灯前。拉开后堂的帘子': 'Midnight. Everyone stands before their lamp as written. Draw the Rear Hall curtain',
+    '子时。全家都在前堂。拉开后堂的帘子，让他们看见第五盏灯': 'Midnight. The whole family is here. Draw the Rear Hall curtain to reveal the fifth lamp',
 
     // ---- 互动提示 Prompts & 物品 ----
     '西厢钥匙': 'West Wing Key',
@@ -219,7 +220,7 @@ G.I18N = (function () {
     '拿起 · 西厢钥匙': 'Take · West Wing Key',
     '看看 · 西厢门': 'Inspect · West Wing Door',
     '用钥匙开锁 · 西厢门': 'Unlock · West Wing Door',
-    '看看 · 后堂的布帘': 'Inspect · Back Hall Curtain',
+    '看看 · 后堂的布帘': 'Inspect · Rear Hall Curtain',
     '看看 · 屏风后面': 'Look · Behind the Screen',
     '看看 · “福寿绵延”匾': 'Inspect · "Longevity" Plaque',
     '照照 · 青铜古镜': 'Look Into · Bronze Mirror',
@@ -294,7 +295,7 @@ G.I18N = (function () {
     '看看 · 梯子': 'Inspect · Ladder',
     '架好梯子 · 顶棚的方口': 'Place Ladder · Ceiling Hatch',
     '爬上 · 阁楼': 'Climb Up · Attic',
-    '下去 · 后堂': 'Climb Down · Back Hall',
+    '下去 · 后堂': 'Climb Down · Rear Hall',
     '看看 · 顶棚上的方口': 'Inspect · Ceiling Hatch',
     '看看 · 小木箱': 'Unlock · Child\'s Wooden Box',
     '看看 · 旧棉袄': 'Inspect · Old Padded Coat',
@@ -304,7 +305,7 @@ G.I18N = (function () {
     '看看 · 春联': 'Read · Spring Couplets',
     '看看 · 阁楼的小窗': 'Look Out · Attic Window',
     '写字 · 门口的木板': 'Write · New Rule on Board',
-    '拉开 · 后堂的帘子': 'Draw Open · Back Hall Curtain',
+    '拉开 · 后堂的帘子': 'Draw Open · Rear Hall Curtain',
 
     // ---- 锁具与机关面板 ----
     '铜字锁': 'Brass Combination Lock',
@@ -411,8 +412,8 @@ G.I18N = (function () {
     '（门开了。西厢里很暗，一股旧香烛和灰尘的味道。）': '(The door creaks open. Inside smells of old incense and dust.)',
     '……天要黑了。香烛明儿再取。': '...Night is falling. Fetch the incense tomorrow.',
     '（布帘很厚，底下透出一点暖黄的光。你把手伸过去，帘子后面是暖的，比前堂暖和得多。）': '(A thick curtain leaks warm golden light beneath. Behind it, the air is strangely much warmer than the Front Hall.)',
-    '别往后堂去！……祖宗要清静。': 'Stay out of the Back Hall!... The ancestors demand peace.',
-    '别往后堂去！祖宗要清静。': 'Stay out of the Back Hall! The ancestors demand peace.',
+    '别往后堂去！……祖宗要清静。': 'Stay out of the Rear Hall!... The ancestors demand peace.',
+    '别往后堂去！祖宗要清静。': 'Stay out of the Rear Hall! The ancestors demand peace.',
     '你是新来的哥哥？……': 'Are you the new big brother?...',
     '你脸上好像有雾，我看不清。': 'There\'s mist over your face... I can\'t see you clearly.',
     '（影子一溜烟跑了，只剩一串小小的脚步声。）': '(The little shadow darts away, leaving only tiny footsteps.)',
@@ -439,8 +440,8 @@ G.I18N = (function () {
     '你别跟别人说。': 'Promise you won\'t tell anyone.',
     '（子时。正门那边，有人轻轻咳了一声。）': '(Midnight. A quiet cough comes from the front gate.)',
     '（一只袖口沾着血点的大手，把弟弟灯上那截灯芯，又剪了回去。）': '(A large hand with blood-flecked sleeve snips that inch right back onto the boy\'s lamp.)',
-    '小年，祭灶。量完灯，跟我进后堂上香。': 'Little New Year. Measure the lamps, then come burn incense in the Back Hall.',
-    '帘子我撩开了。后堂供台上的祭品，按墙上祭单的次序摆。': 'I lifted the curtain. Arrange the Back Hall offerings in the order on the wall scroll.',
+    '小年，祭灶。量完灯，跟我进后堂上香。': 'Little New Year. Measure the lamps, then come burn incense in the Rear Hall.',
+    '帘子我撩开了。后堂供台上的祭品，按墙上祭单的次序摆。': 'I lifted the curtain. Arrange the Rear Hall offerings in the order on the wall scroll.',
     '（祭品摆好了。）': '(The offerings are arranged.)',
     '（小年饭。一家人在前堂吃饭，桌上四副碗筷。）': '(Little New Year\'s supper. Four bowls and pairs of chopsticks on the table.)',
     '（母亲在牌位前另摆了一只小孩用的碗，说是给祖宗的。）': '(Mother sets a tiny child\'s bowl before the tablets—saying it\'s for the ancestors.)',
@@ -453,7 +454,7 @@ G.I18N = (function () {
     '……就在这儿？': '...Right here?',
     '山那边？……': 'Beyond the hills?...',
     '娘说，我原来有个哥哥。': 'Mom said I used to have an older brother.',
-    '（子时。后堂里，有人在对着牌位说话。）': '(Midnight. Someone is speaking to the tablets in the Back Hall.)',
+    '（子时。后堂里，有人在对着牌位说话。）': '(Midnight. Someone is speaking to the tablets in the Rear Hall.)',
     '再等等……': 'Wait just a little longer...',
     '等过了年……': 'Until the New Year passes...',
     '今儿扫尘，一家人都要来。先量灯。': 'Dust-sweeping day—the whole family is coming. Measure the lamps first.',
@@ -463,9 +464,9 @@ G.I18N = (function () {
     '（天井里，父母吵了起来。）': '(In the courtyard, Father and Mother break into an argument.)',
     '安儿半夜对着空气叫哥哥！': 'An was calling out "big brother" to empty air at midnight!',
     '（一只碗摔在地上。母亲一句话也没说。）': '(A bowl shatters on the stone. Mother says not a word.)',
-    '（雾里，远远传来一声小孩的笑。你以为是井里——不对，是从后堂那边。）': '(A child\'s laugh echoes through the fog—not from the well, from the Back Hall.)',
+    '（雾里，远远传来一声小孩的笑。你以为是井里——不对，是从后堂那边。）': '(A child\'s laugh echoes through the fog—not from the well, from the Rear Hall.)',
     '（子时。没有风。）': '(Midnight. There is no wind.)',
-    '（所有的灯焰，同时倒向了后堂。帘子底下，透出一点小小的光。）': '(Every flame bends in unison toward the Back Hall. A tiny glow leaks beneath the curtain.)',
+    '（所有的灯焰，同时倒向了后堂。帘子底下，透出一点小小的光。）': '(Every flame bends in unison toward the Rear Hall. A tiny glow leaks beneath the curtain.)',
     '（身后有人轻轻叫了一声。你没有回头。）': '(Someone whispers softly behind you. You do not turn around.)',
     '（祖父起不来床了。你第一次一个人去量灯。）': '(Grandfather can no longer rise from bed. For the first time, you measure the lamps alone.)',
     '平儿……灯要续上……': 'Ping... keep the lamp fed...',
@@ -504,7 +505,7 @@ G.I18N = (function () {
     '一盏灯，照爷爷；两盏灯，照爹娘；': 'One lamp for Grandpa; two lamps for Mom and Dad;',
     '小弟弟，占一盏；第五盏，没人讲。': 'Little brother keeps one; the fifth lamp, no one speaks of.',
     '（井里有个孩子在唱歌。石板太沉，推不动。）': '(A child sings inside the well. The stone slab is too heavy to budge.)',
-    '（后堂的灯光把你的影子投在墙上——那影子比你矮小得多，像个孩子。）': '(Back Hall lamplight casts your shadow on the wall—far shorter than you, the silhouette of a child.)',
+    '（后堂的灯光把你的影子投在墙上——那影子比你矮小得多，像个孩子。）': '(Rear Hall lamplight casts your shadow on the wall—far shorter than you, the silhouette of a child.)',
     '（母亲刚才就跪在这里。她回过头，看着墙上那个孩子模样的影子——）': '(Mother knelt here a moment ago. Turning back, she stares at that child-sized shadow on the wall—)',
     '平儿？是你吗？': 'Ping? Is that you?',
     '（你回答了。她听不见，只是哭。）': '(You answer. She cannot hear you—she only weeps.)',
@@ -515,7 +516,7 @@ G.I18N = (function () {
     '爹，您也来了。': 'Father... you\'re here too.',
     '（两个人，谁都没再说话。）': '(Neither speaks another word.)',
     '（雪停了。安静得连脚步声都没有。）': '(The snow has stopped. So silent not even footsteps sound.)',
-    '后堂的牌位……被人挪乱了……摆回去……': 'The Back Hall tablets... were moved out of order... put them back...',
+    '后堂的牌位……被人挪乱了……摆回去……': 'The Rear Hall tablets... were moved out of order... put them back...',
     '它们原来站在哪儿……墙记得。': 'Where they stood... the wall remembers.',
     '（牌位后面的木板，被几十年的香火熏得乌黑。乌黑里留着一块块干净的印子，高矮不一，顶上的样子也不一样。）': '(Decades of incense blackened the backboard, leaving clean pale silhouettes of different heights and shapes.)',
     '（咔哒一声，牌位架正中下方，一块木板弹开了。）': '(Click—a wooden panel pops open beneath the center of the tablet rack.)',
@@ -564,7 +565,7 @@ G.I18N = (function () {
     '（两支红烛，烛泪结成厚厚的红壳。）': '(Two red candles crusted thick with hardened wax tears.)',
     '（三炷香。香灰笔直地立着，没有断。）': '(Three incense sticks. Their ash stands straight, unbroken.)',
     '（屏风上画着淡淡的远山。）': '(Pale ink mountains painted across the folding screen.)',
-    '（后堂的供台，擦得很干净。）': '(The Back Hall offering table, wiped spotless.)',
+    '（后堂的供台，擦得很干净。）': '(The Rear Hall offering table, wiped spotless.)',
     '（窗纸早破了，只剩木格。）': '(The window paper tore long ago, leaving bare wooden lattice.)',
     '（正门闩得死死的，门缝合得严严实实，一丝光也透不进来。）': '(The front gate is bolted tight—not a sliver of light slips through.)',
     '（门上挂着一把铜锁。）': '(A brass padlock seals the door.)',
@@ -694,7 +695,7 @@ G.I18N = (function () {
     '回去睡吧。': 'Go back to sleep.',
     '天黑了，回东厢睡吧。': 'It\'s dark—head back to the East Wing to sleep.',
     '……咳。': '...*cough*.',
-    '子时了。别待在前堂……': 'It is midnight. Do not linger in the Main Hall...',
+    '子时了。别待在前堂……': 'It is midnight. Do not linger in the Front Hall...',
     '门口的木板好像还可以写字。想直接睡，就点铺盖。': 'You can still write on the front door board. Click your bedding if you wish to sleep anyway.',
     '昨日刻度': 'Yesterday\'s mark',
     '已亮': 'Lit',
@@ -712,7 +713,7 @@ G.I18N = (function () {
     '量灯芯': 'Measure',
     // ---- 45 条线索详述（J 笔记本） ----
     '“福寿绵延”匾下，祖父讲起北斗借寿的老话：诚心的人，能把自己的寿借给至亲。讲到一半，他就不往下说了。': 'Beneath the "Longevity Endures" plaque, Grandfather mentions the legend of borrowing years via the Big Dipper—then stops mid-sentence.',
-    '后堂的布帘后面透出一股暖气，比前堂暖和得多。腊月里，谁在后堂点着火？': 'Warm air drifts from behind the Rear Hall curtain, far warmer than the Main Hall. Who keeps a fire burning back there in dead winter?',
+    '后堂的布帘后面透出一股暖气，比前堂暖和得多。腊月里，谁在后堂点着火？': 'Warm air drifts from behind the Rear Hall curtain, far warmer than the Front Hall. Who keeps a fire burning back there in dead winter?',
     '屏风后面的小孩问你是不是新来的哥哥，又说：“你脸上好像有雾，我看不清。”': 'The boy behind the screen asks if you are his new older brother, then adds: "There is fog over your face—I cannot see you clearly."',
     '名册上记着沈家四口，格子却印了五行，第五行被墨涂死了。沈安的名字底下写的是“次子”。': 'The Registry lists four family members, yet has five rows—the fifth blackened out with ink. Beside Shen An it reads: "Second Son."',
     '门口木板上那几条规矩的字，和你在名册上签下的“阿平”，是同一种笔迹。': 'The rules written on the door board share the exact same handwriting as the "A-Ping" you just signed in the Registry.',
@@ -767,7 +768,7 @@ G.I18N = (function () {
     '锁上刻着四个字：一夜所失。昨儿记在名册上的，跟今儿量的，一盏一盏比。': 'The lock reads "Lost in One Night." Compare yesterday\'s Registry numbers against today\'s, lamp by lamp.',
     '四盏灯，一夜一共少了多少？长了的那盏，得算回去。': 'How much did all four lamps lose in total overnight? Remember to account for any lamp that grew.',
     '一寸九分。拨一、九。': '1.9 cun in total. Set the dials to 1, 9.',
-    '香烛拿去前堂，摆上供桌。': 'Bring the incense and candles into the Main Hall and set them on the altar.',
+    '香烛拿去前堂，摆上供桌。': 'Bring the incense and candles into the Front Hall and set them on the altar.',
     '墙上贴着祭单，先看看。': 'Check the offering list pasted on the wall first.',
     '甜嘴是糖瓜，净水是清水；香引路，油续命。': 'Sweet mouth = Malt Candy; pure water = Clear Water; incense guides the way; oil extends life.',
     '糖瓜、清水、香、灯油。': 'Malt Candy, Clear Water, Incense, Lamp Oil.',
@@ -804,8 +805,8 @@ G.I18N = (function () {
     '扫尘日，把供桌底下清理干净': 'Dust-sweeping day — clean underneath the altar table',
     '打开西厢里的画像箱': 'Open the portrait trunk in the West Wing',
     '扫尘得找件趁手的家伙，西厢门边看看。': 'You\'ll need a proper tool for sweeping—check beside the West Wing door.',
-    '拿西厢的扫帚，把前堂供桌底下扫干净。': 'Take the broom from the West Wing and sweep beneath the Main Hall altar.',
-    '扫帚就靠在西厢门边，拿了去扫前堂供桌底下。': 'The broom leans right beside the West Wing door. Take it and sweep under the Main Hall altar.',
+    '拿西厢的扫帚，把前堂供桌底下扫干净。': 'Take the broom from the West Wing and sweep beneath the Front Hall altar.',
+    '扫帚就靠在西厢门边，拿了去扫前堂供桌底下。': 'The broom leans right beside the West Wing door. Take it and sweep under the Front Hall altar.',
     '供桌底下弟弟藏的东西，翻仔细些；名册上记着廿一到廿二的数。': 'Inspect what Little An hid under the altar carefully, and compare Day 1 to Day 2 in the Registry.',
     '安儿廿一夜里剪了一寸给爹。人过一夜灯本就短一分，照名册算算，他爹实打实多出了几分？': 'Little An cut 1 full cun for Father on Day 1 night. Remember each lamp burns 0.1 cun naturally—how much did Father actually gain?',
     '四寸本该烧到三寸九，涨到四寸四……实得五分。拨〇、五。': '4.0 should have burned to 3.9, yet rose to 4.4—an actual gain of 0.5 cun. Dial 0, 5.',
@@ -926,7 +927,7 @@ G.I18N = (function () {
     ['天井的井', 'Courtyard Well'],
     ['牌位后的暗格', 'Hidden Niche'],
     ['梁上阁楼', 'Rafter Attic'],
-    ['前堂', 'Main Hall'],
+    ['前堂', 'Front Hall'],
     ['守岁', 'New Year\'s Eve Vigil'],
     ['尚能撑坐（守口如瓶）', 'Sitting upright (tight-lipped)'],
     ['卧病咳喘（言语动摇）', 'Bedridden & coughing (wavering)'],
@@ -1067,11 +1068,11 @@ G.I18N = (function () {
       const m = btnMap[b.dataset.a]; if (m) b.textContent = en ? m[1] : m[0];
     });
     const chapMap = {
-      1: ['第 1 天 · 前堂与祠规', 'Day 1 · Main Hall & Rules'],
+      1: ['第 1 天 · 前堂与祠规', 'Day 1 · Front Hall & Rules'],
       3: ['第 3 天 · 后堂摆祭品', 'Day 3 · Altar Offerings'],
-      6: ['第 6 天 · 北斗七星木匣', 'Day 6 · Big Dipper Box'],
+      6: ['第 6 天 · 说谎的规矩', 'Day 6 · The Lying Rule'],
       7: ['第 7 天 · 天井碎纸拼图', 'Day 7 · Courtyard Well'],
-      8: ['第 8 天 · 3D 烟熏牌位', 'Day 8 · 3D Soot Tablets'],
+      8: ['第 8 天 · 烟熏牌位', 'Day 8 · Soot-Stained Tablets'],
       9: ['第 9 天 · 梁上阁楼', 'Day 9 · Rafter Attic'],
       10: ['第 10 天 · 除夕终章', 'Day 10 · New Year\'s Finale'],
     };
@@ -1137,7 +1138,7 @@ G.I18N = (function () {
   return {
     get lang() { return lang; },
     get isEn() { return lang === 'en'; },
-    set(v) { lang = v === 'en' ? 'en' : 'zh'; try { localStorage.setItem(KEY, lang); } catch (e) {} applyStaticDOM();
+    set(v) { lang = v === 'en' ? 'en' : 'zh'; try { localStorage.setItem(KEY, lang); } catch (e) {} applyStaticDOM(); if (G.loadVoices) G.loadVoices(lang);
       for (const id of ['subtitle', 'objTip', 'toast']) { const el = document.getElementById(id); if (el) { el.classList.remove('show'); if (id !== 'toast') el.innerHTML = ''; } } },   // 旧语言的字幕不留在屏幕上
     toggle() { this.set(lang === 'en' ? 'zh' : 'en'); },
     digit(n) { return lang === 'en' ? String(n) : '〇一二三四五六七八九十'[n]; },

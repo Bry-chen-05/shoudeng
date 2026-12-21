@@ -350,3 +350,6 @@ ol.rules.pick .rulePick:hover {
 ol.rules.pick .rulePick.nope { opacity: .42; filter: sepia(.35) brightness(.88); transform: none; }
 .ruleMsg { min-height: 1.6em; color: #f0d29c !important; opacity: .95 !important; margin-top: 12px; }
 html[lang="en"] ol.rules.pick { font-size: 16px; line-height: 1.55; }
+/* itch 版：标题页底下一行“正在载入配音”，下完淡出 */
+#voiceLoad { margin-top: 14px; font-size: 12px; letter-spacing: 2px; color: rgba(231, 207, 152, .62); transition: opacity .8s ease; }
+#voiceLoad.done { opacity: 0; }
