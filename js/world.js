@@ -1007,6 +1007,7 @@ G.World = {
     // 每片坡面上盖一层斑驳的积雪（雪积在瓦沟里、屋脊和瓦垄露出来、檐口一道雪边），按天数切换薄 / 厚 / 无。
     const roofSnowMats = [], roofSnowMeshes = []; refs.roofSnowLevel = 0;
     const bargeMat = std({ color: 0x2a1c12, roughness: 0.92 });
+    const ridgeMat = M.tileCap.clone(); ridgeMat.color.multiplyScalar(0.62);   // 正脊和脊头压暗一点，贴近青瓦（院墙的墙帽不变）
     // 斑驳积雪贴图：u 沿屋脊方向，v 从屋檐（0）到屋脊（1）；cols 是这片坡面上的瓦垄数，雪沟和瓦沟对齐
     function roofSnowTex(cols, seed, less) {
       const W2 = 512, H2 = 256, c = document.createElement('canvas'); c.width = W2; c.height = H2;
@@ -1019,12 +1020,12 @@ G.World = {
         const u = x / W2, v = 1 - y / H2;                                   // 画布上方是屋脊
         const ph = (u * cols) % 1, trough = Math.pow(Math.cos(Math.PI * ph), 2);   // 1 = 瓦沟，0 = 瓦垄顶
         const n1 = vnoise(u * 7, v * 4) - 0.5, n2 = vnoise(u * 38, v * 20) - 0.5, n3 = vnoise(u * 3 + 11, v * 2 + 5);
-        let a = 0.55 + 0.2 * trough * (0.4 + n3) + 0.6 * n1 + 0.22 * n2;   // 大块斑驳为主，瓦沟里的雪只是顺带，不画成斑马纹
+        let a = 0.55 + 0.1 * trough * (0.4 + n3) + 0.6 * n1 + 0.16 * n2;   // 大块斑驳为主，瓦沟里的雪只是顺带，不画成斑马纹
         a += Math.max(0, 0.07 - v) / 0.07 * (0.35 + 0.4 * n2);             // 檐口一道不规则的雪边
         a -= Math.max(0, v - 0.86) / 0.14 * 0.45;                            // 屋脊附近被风吹薄
         a -= (Math.max(0, 0.035 - u) + Math.max(0, u - 0.965)) / 0.035 * 0.3; // 两头的边被风刮掉
-        if (less) a -= 0.13;                                                 // 朝南、靠灯笼那面少一点
-        a = Math.max(0, Math.min(1, a));
+        if (less) a -= 0.2;                                                  // 朝南、靠灯笼那面少一点
+        { const t = Math.max(0, Math.min(1, (a - 0.36) / 0.3)); a = t * t * (3 - 2 * t); }   // 边缘羽化：雪斑和露瓦之间是渐变，不是硬切的锯齿
         const k = 4 * (y * W2 + x), sh = 0.9 + 0.1 * n2 + 0.06 * trough;
         D[k] = 182 * sh; D[k + 1] = 190 * sh; D[k + 2] = 200 * sh; D[k + 3] = a * 255;   // 冷灰青的旧雪，不是纯白
       }
@@ -1056,14 +1057,14 @@ G.World = {
         const p = place(new T.Mesh(slopeGeo(len, slope, sag, 0, true), M.tile)); p.castShadow = true; p.receiveShadow = true;
         // 积雪层：南坡（朝天井、挨着灯笼）和西坡少一点，北坡、东坡厚一点
         const less = alongZ ? s < 0 : s > 0;
-        const sm = std({ map: roofSnowTex(Math.round(len / 1.1 * 8), cx * 3.1 + cz * 1.7 + s, less), roughness: 1, alphaTest: 0.5, side: T.DoubleSide });
+        const sm = std({ map: roofSnowTex(Math.round(len / 1.1 * 8), cx * 3.1 + cz * 1.7 + s, less), roughness: 1, transparent: true, depthWrite: false, side: T.DoubleSide });
         const sn = place(new T.Mesh(slopeGeo(len, slope, sag, 0.03, false), sm)); sn.receiveShadow = true; sn.visible = false;
         roofSnowMats.push(sm); roofSnowMeshes.push(sn);
         // 檐口封檐板
         if (alongZ) box(0.1, 0.18, len, M.woodD, cx + s * half, eaveY - 0.02, cz, { cast: false });
         else box(len, 0.18, 0.1, M.woodD, cx, eaveY - 0.02, cz + s * half, { cast: false });
       }
-      if (alongZ) box(0.34, 0.26, len, M.tileCap, cx, ridgeY + 0.08, cz); else box(len, 0.26, 0.34, M.tileCap, cx, ridgeY + 0.08, cz);
+      if (alongZ) box(0.34, 0.26, len, ridgeMat, cx, ridgeY + 0.08, cz); else box(len, 0.26, 0.34, ridgeMat, cx, ridgeY + 0.08, cz);
       // 两头的博风板：贴着瓦面的弧度，从屋檐一路到屋脊，像个“人”字，把瓦片的断面盖住
       { const bs = new T.Shape(), N = 16, top = [], rise = ridgeY - eaveY;
         for (let i = 0; i <= N; i++) { const u = -half + 2 * half * i / N, t = 1 - Math.abs(u) / half; top.push([u, eaveY + rise * t - sag * Math.sin(Math.PI * t) * Math.cos(ang) - 0.035]); }
@@ -1078,14 +1079,14 @@ G.World = {
         }
       }
       // 正脊两头克制地起翘（脊头）：主屋大一点，厢房小一点
-      { const R = horn, L0 = 0.45, hs = new T.Shape();
+      if (horn > 0) { const R = horn, L0 = 0.45, hs = new T.Shape();
         hs.moveTo(0, -0.12); hs.lineTo(L0, -0.12);
         hs.quadraticCurveTo(L0 + 0.07, R * 0.45, L0 - 0.02, R);
         hs.quadraticCurveTo(L0 - 0.1, R * 1.08, L0 - 0.19, R * 0.9);
         hs.quadraticCurveTo(L0 - 0.2, R * 0.32, 0, 0.06); hs.lineTo(0, -0.12);
         const hg = new T.ExtrudeGeometry(hs, { depth: 0.26, bevelEnabled: false }); hg.translate(0, 0, -0.13);
         for (const s of [1, -1]) {
-          const h = new T.Mesh(hg, M.tileCap); h.castShadow = true; h.scale.x = s;
+          const h = new T.Mesh(hg, ridgeMat); h.castShadow = true; h.scale.x = s;
           if (alongZ) { h.rotation.y = -Math.PI / 2; h.position.set(cx, ridgeY + 0.21, cz + s * (len / 2 - 0.35)); }
           else h.position.set(cx + s * (len / 2 - 0.35), ridgeY + 0.21, cz);
           root.add(h);
@@ -1105,12 +1106,12 @@ G.World = {
     refs.setRoofSnow = level => {
       refs.roofSnowLevel = level;
       roofSnowMeshes.forEach(m => { m.visible = level > 0; });
-      roofSnowMats.forEach(m => { m.alphaTest = level >= 2 ? 0.4 : 0.6; });
+      roofSnowMats.forEach(m => { m.opacity = level >= 2 ? 0.92 : 0.5; });   // 初雪是薄薄一层透着瓦色，大雪以后盖得实一点
     };
     roof(0, 0, 2 * WD, 2 * DD, H - 0.1, H + 3.0, false, 0.4);          // 前堂
     roof(-5.25, 0.6, 3.95, 4.6, WH - 0.05, WH + 1.9, true, 0.2);       // 西厢
     roof(5.25, 0.6, 3.95, 4.6, WH - 0.05, WH + 1.9, true, 0.2);        // 东厢
-    roof(0, -5.45, 5.8, 4.4, 5.4, 7.6, false, 0.34);                     // 后堂（阁楼上面）
+    roof(0, -5.45, 5.8, 4.4, 5.4, 7.6, false, 0);                        // 后堂（阁楼上面）：不做脊头，免得结局回望时从前堂屋脊后面探出两个小尖
     // 后堂外墙从 3.9 米补到屋檐，免得从外面看到阁楼的木板
     box(0.3, 1.6, 4.4, M.white, -2.9, 4.7, -5.45, { cast: false }); box(0.3, 1.6, 4.4, M.white, 2.9, 4.7, -5.45, { cast: false });
     box(6.1, 1.6, 0.3, M.white, 0, 4.7, -7.6, { cast: false });
