@@ -156,6 +156,7 @@ G.Cine = (function () {
   async function ending(egg) {
     const W = G.Main.world, R = W.refs, A = G.Audio;
     const shadows = [];
+    const roofSnow0 = R.roofSnowLevel || 0;   // 结局门外镜头要屋顶积雪；演完（或跳过）还原成当天的样子
     begin(); skipHint();
     try {
       await black(true, 1100);
@@ -256,7 +257,7 @@ G.Cine = (function () {
       A.bell(0.8);
       // 熄灯，天亮：门外收尾镜头重做（远山层次 + 落雪薄雾 + 暖红灯笼 + 窗格内暖光，旧、暗、自然）
       await black(true, 1500);
-      W.set('fifthOut', true); W.set('main', 1); W.set('snow', 'fall');
+      W.set('fifthOut', true); W.set('main', 1); W.set('snow', 'fall'); W.set('roofSnow', 2);
       W.setLight({ sky: 0x3b4452, hemi: 0.42, hemiSky: 0x8ea0b5, sun: 2.0, sunColor: 0xffd098, fill: 0.45, yard: 0.55, yardColor: 0xd8c8b4, lamps: 2.8, candles: 1.4, fog: 0.022, fogColor: 0x3c434e });
       if (R.endingMist) R.endingMist.visible = true;
       if (R.endingWinGlow) { R.endingWinGlow.visible = true; R.endingWinGlow.intensity = 3.2; }
@@ -282,6 +283,7 @@ G.Cine = (function () {
     if (R.beddingGroup) R.beddingGroup.visible = true;
     if (R.beddingQuilt) R.beddingQuilt.visible = true;
     if (R.beddingPillow) R.beddingPillow.visible = true;
+    W.set('roofSnow', roofSnow0);
     W.show('pingOnBed', false); W.show('pingCoffin', false);
     if (R.coffinLight) { R.coffinLight.intensity = 0; R.coffinLight.visible = false; }
     if (R.endingMist) R.endingMist.visible = false;

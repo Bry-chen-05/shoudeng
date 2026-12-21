@@ -612,6 +612,7 @@ G.Story = function (world, player, camera) {
     const d = day(); A.setMood(G.SOUND[n]);
     W.setLight(G.LIGHT[d.light]); P.eye = d.eye; P.level = 0; P.floorY = 0;
     W.set('snow', d.snow || false);
+    W.set('roofSnow', d.n >= 6 ? 2 : d.n === 5 ? 1 : 0);   // 屋顶积雪：第 5 天初雪薄，第 6 天大雪封山起厚
     R.flameBlue = d.blue ? 1 : 0; R.flameLean = 0;
     P.pos.set(5.0, 0, 1.4); P.yaw = Math.PI / 2 + 0.6; P.pitch = -0.05; // 从东厢的铺盖边醒来
     if (n === 1) { P.pos.set(0, 0, 1.9); P.yaw = 0; }
