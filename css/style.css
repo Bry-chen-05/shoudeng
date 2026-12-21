@@ -261,7 +261,7 @@ html[lang="en"] .ord .tile:has(.shape) span { writing-mode: horizontal-tb; lette
 #cineTitle.show { opacity: 1; transition: opacity 1.2s ease; }
 #cineTitle.show .t { filter: blur(0); transform: scale(1); }
 #cineTitle.show .s { opacity: 1; }
-#cineSkip { position: fixed; right: 3vw; bottom: 4vh; z-index: 15; font-size: 13px; letter-spacing: 4px; color: rgba(230,215,180,.55); opacity: 0; transition: opacity .8s; pointer-events: none; }
+#cineSkip { position: fixed; right: max(3vw, 64px); bottom: 4vh;   /* 右边至少留 64px，给 itch 嵌入框右下角的全屏按钮让位 */ z-index: 15; font-size: 13px; letter-spacing: 4px; color: rgba(230,215,180,.55); opacity: 0; transition: opacity .8s; pointer-events: none; }
 #cineSkip.show { opacity: 1; }
 .cineHide { opacity: 0 !important; transition: opacity .6s; }
 
