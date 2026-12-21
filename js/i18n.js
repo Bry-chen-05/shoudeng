@@ -1137,6 +1137,7 @@ G.I18N = (function () {
       <ul class="clues">
         <li><b>Bilingual Progressive AI Voice Acting (Local Qwen3-TTS-1.7B MLX)</b><span>Full Mandarin and English voice acting synthesized locally with zero cloud latency. In both languages, Grandfather's voice gradually declines across 3 clinical stages (Days 1–4 → 5–7 → 8–10) as his Life Lamp wick burns down.</span></li>
         <li><b>Procedural 3D PBR Pipeline (Blender 5.x Python + Cycles Baking)</b><span>Bronze Bagua mirror, lotus oil lamps, Xuande tripod censer, braided cushions, chests, and ancestral tablets were scripted in Python, baked to PBR maps, and packed into lightweight WebGL GLBs.</span></li>
+        <li><b>Day 7 Well Drawings (Google Nano Banana / Gemini image generation)</b><span>The five wordless child's drawings in the well were generated with the first panel as a strict style and room-layout reference, so the snow line, door and lamps change from panel to panel and the order can be read without a single word.</span></li>
         <li><b>Interactive In-Game Systems & Bilingual Localization</b><span>Built in zero-dependency Three.js with HDR Bloom/ACES grading, offline semantic Grandfather Q&A, interactive Big Dipper / torn-drawing / live-3D tablet puzzles, and full CN/EN subtitles with voice acting in both languages.</span></li>
       </ul>
     ` : `
@@ -1145,6 +1146,7 @@ G.I18N = (function () {
       <ul class="clues">
         <li><b>中英双语十日三阶段渐进 AI 配音（本地 Qwen3-TTS-1.7B MLX）</b><span>全剧中英文双语原生演绎，祖父嗓音在两种语言下均随命灯灯芯缩短按第 1～4 天（清瘦干哑）→ 第 5～7 天（卧病虚弱）→ 第 8～10 天（垂危嘶哑）三阶段自然递进。</span></li>
         <li><b>Blender Python 程序化 3D 建模与 Cycles PBR 烘焙</b><span>青铜八卦古镜、莲座命灯、宣德铜炉、编织蒲团、铜包角木箱与北斗木匣均由 Python 脚本建模烘焙导出轻量 GLB。</span></li>
+        <li><b>第 7 天井底连环画（Google Nano Banana / Gemini 图像生成）</b><span>五张无字的孩子画以第 1 张为画风和房间构图基准生成，窗外积雪、门和灯一张张变化，不靠文字也能排出先后。</span></li>
         <li><b>零依赖 WebGL 渲染、自由追问与中英双语</b><span>纯前端 Three.js + HDR Bloom/ACES 电影调色，内置免 Key 东厢语义追问系统与完整中英双语字幕切换。</span></li>
       </ul>
     `;
