@@ -158,20 +158,62 @@ G.Cine = (function () {
     const shadows = [];
     begin(); skipHint();
     try {
-      await black(true, 2200);
+      await black(true, 1100);
+      // v3.2 床与棺材来回闪（克制节奏，严格 < 2 Hz 避免光敏不适；仅显现盖白布的七岁平儿与旧薄棺，绝无活人家人）
+      W.setLight({ sky: 0x090b10, hemi: 0.16, hemiSky: 0x384658, sun: 0, fill: 0.08, side: 0.08, candles: 0.7, bounce: 0, fog: 0.05, fogColor: 0x090b10 });
+      W.set('east', 0); W.set('grandpa', 'none'); W.candleOut(false);
+      if (R.coffinLight) R.coffinLight.intensity = 2.4;
+      const showBed = (isCoffin, fov) => {
+        if (R.beddingGroup) R.beddingGroup.visible = !isCoffin;
+        W.show('pingOnBed', !isCoffin);
+        W.show('pingCoffin', isCoffin);
+        const cam = G.Main.camera;
+        cam.position.set(4.48, 1.38, 1.06);
+        cam.lookAt(5.52, 0.34, 1.98);
+        cam.fov = fov; cam.updateProjectionMatrix();
+      };
+      const cutFlash = async (isCoffin, holdMs, fov, sfx) => {
+        chk();
+        showBed(isCoffin, fov);
+        $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 0;
+        if (sfx) sfx();
+        await wait(holdMs);
+        $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 1;
+        await wait(190);
+      };
+      showBed(false, 48);
+      await black(false, 650);
+      await wait(750);
+      $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 1;
+      await wait(200);
+      await cutFlash(true, 680, 42, () => A.knock && A.knock());
+      await cutFlash(false, 520, 39);
+      await cutFlash(true, 740, 36, () => A.bell && A.bell(0.45));
+      await cutFlash(false, 460, 34);
+      // 最后一帧定格薄棺，铺盖边蜡烛吹灭归于漆黑
+      showBed(true, 32);
+      $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 0;
+      await wait(720);
+      A.blow && A.blow(); W.candleOut(true);
+      if (R.coffinLight) R.coffinLight.intensity = 0.55;
+      await wait(450);
+      await black(true, 1500);
+      if (R.beddingGroup) R.beddingGroup.visible = true;
+      W.show('pingOnBed', false); W.show('pingCoffin', false);
+      if (R.coffinLight) R.coffinLight.intensity = 0;
+      W.candleOut(false);
+
       W.setLight(G.LIGHT.night(G.DAYS[9])); A.setMood({ music: 'qin', wind: 0.6 }); W.set('snow', 'fall');
       A.bell(0.7);
       await cap('十二年前，也是除夕。', 2800, 'big');
       // 雪夜的天井：母亲冲出大门
       const snow = move({ p0: [0.6, 1.5, 3.6], p1: [0.1, 1.45, 6.6], l0: [0, 1.4, 8.6], l1: [0, 1.6, 8.8], dur: 15000, fov0: 55, fov1: 50 });
-      await black(false, 2000);
-      await all([snow, caps([['七岁的沈平发着高烧。', 2600], ['父亲在外地。母亲连夜走山路，去请郎中。', 3400], ['她没有赶回来。', 2600]])]);
+      await all([snow, (async () => { await black(false, 2000); await caps([['七岁的沈平发着高烧。', 2600], ['父亲在外地。母亲连夜走山路，去请郎中。', 3400], ['她没有赶回来。', 2600]]); })()]);
       // 命灯：祖父编出的秘法
       await black(true, 1000); W.set('snow', false); W.set('main', 1);
       A.setMood({ music: 'qin' });
       const lamps = move({ p0: [0.9, 1.6, -0.6], p1: [0.3, 1.35, -1.6], l0: [0, 1.2, -2.6], l1: [-0.3, 1.25, -2.6], dur: 14000, fov0: 50, fov1: 42 });
-      await black(false, 1500);
-      await all([lamps, caps([['祖父接受不了。', 2400], ['他借北斗借寿的老话，编出了一个“秘法”：', 3200], ['剪下自己的灯芯，接到亲人的灯上，<br>就能把寿命分给他。', 4000]])]);
+      await all([lamps, (async () => { await black(false, 1500); await caps([['祖父接受不了。', 2400], ['他借北斗借寿的老话，编出了一个“秘法”：', 3200], ['剪下自己的灯芯，接到亲人的灯上，<br>就能把寿命分给他。', 4000]]); })()]);
       // 第五盏灯（镜头从供台上方掠过，避开供台桌面穿帮，清清楚楚对准暗格里的第五盏灯）
       await black(true, 900);
       W.set('fifthOut', false); W.set('nicheGlow', 1.4);
@@ -188,8 +230,7 @@ G.Cine = (function () {
       // 门口的规矩
       await black(true, 900);
       const rules = move({ p0: [1.6, 1.45, 1.6], p1: [1.9, 1.6, 2.55], l0: [1.95, 1.6, 3.2], l1: [1.95, 1.62, 3.2], dur: 14000, fov0: 52, fov1: 40, shake: 0.4 });
-      await black(false, 1200);
-      await all([rules, caps([['靠着这些灯芯，平儿的魂一直没有走。', 3200], ['他不记得自己已经死了，只是想留下来。', 3400], ['门口那几条规矩，是他写的。<br>让家人半夜在祠堂里互相躲开，永远不会说破。', 4600]])]);
+      await all([rules, (async () => { await black(false, 1200); await caps([['靠着这些灯芯，平儿的魂一直没有走。', 3200], ['他不记得自己已经死了，只是想留下来。', 3400], ['门口那几条规矩，是他写的。<br>让家人半夜在祠堂里互相躲开，永远不会说破。', 4600]]); })()]);
       // 父子互相剪灯
       await black(true, 900);
       const watch = move({ p0: [1.9, 1.3, -0.3], p1: [1.5, 1.25, -0.7], l0: [-3.1, 1.3, -0.9], l1: [-3.1, 1.2, -1.2], dur: 16000, fov0: 52, fov1: 46, shake: 0.5 });
@@ -206,27 +247,38 @@ G.Cine = (function () {
       // 镜子里的孩子
       await black(true, 900); A.setMood({ music: 'qin' });
       const mirror = move({ p0: [0.2, 1.1, -6.5], p1: [-0.9, 1.15, -6.75], l0: [-1.6, 1.3, -7.05], l1: [-1.6, 1.3, -7.05], dur: 13000, fov0: 48, fov1: 30, shake: 0.3 });
-      await black(false, 1500);
-      await all([mirror, caps([['每个人都出于爱。', 2400], ['合在一起，却是一场吞噬。', 3000], ['而那个吃寿的人——', 2400], ['阿平，就是沈平。', 3600, 'big']])]);
+      await all([mirror, (async () => { await black(false, 1500); await caps([['每个人都出于爱。', 2400], ['合在一起，却是一场吞噬。', 3000], ['而那个吃寿的人——', 2400], ['阿平，就是沈平。', 3600, 'big']]); })()]);
       A.bell(0.8);
-      // 熄灯，天亮
+      // 熄灯，天亮：门外收尾镜头重做（远山层次 + 落雪薄雾 + 暖红灯笼 + 窗格内暖光，旧、暗、自然）
       await black(true, 1500);
-      W.set('fifthOut', true); W.setLight(G.LIGHT.golden); W.set('main', 1); W.set('snow', false);
-      A.setMood({ music: 'qin', birds: true });
-      const dawn = move({ p0: [0, 1.4, 4.6], p1: [0, 2.6, 7.6], l0: [0, 1.3, -2.0], l1: [0, 1.8, -2.5], dur: 16000, fov0: 46, fov1: 52, ease: easeOut });
-      await black(false, 2500);
-      await all([dawn, caps([['这一次，他们看见了他。<br>也终于放了手。', 3800], ['放手才是爱。<br>被记住，才是超度。', 4600, 'big']])]);
+      W.set('fifthOut', true); W.set('main', 1); W.set('snow', 'fall');
+      W.setLight({ sky: 0x3b4452, hemi: 0.42, hemiSky: 0x8ea0b5, sun: 2.0, sunColor: 0xffd098, fill: 0.45, yard: 0.55, yardColor: 0xd8c8b4, lamps: 2.8, candles: 1.4, fog: 0.022, fogColor: 0x3c434e });
+      if (R.endingMist) R.endingMist.visible = true;
+      if (R.endingWinGlow) R.endingWinGlow.intensity = 3.2;
+      if (R.paperGlow) { R.paperGlow.color.setHex(0xffb868); R.paperGlow.opacity = 0.52; }
+      A.setMood({ music: 'qin', wind: 0.18, birds: true });
+      const dawn = move({ p0: [-0.25, 1.38, 4.1], p1: [0.35, 3.15, 8.2], l0: [0, 1.55, -2.0], l1: [0, 2.25, -4.5], dur: 17500, fov0: 48, fov1: 54, ease: easeOut });
+      await all([dawn, (async () => { await black(false, 2600); await caps([['这一次，他们看见了他。<br>也终于放了手。', 3800], ['放手才是爱。<br>被记住，才是超度。', 4600, 'big']]); })()]);
       // 尾声
       if (egg) {
         await black(true, 1200);
+        if (R.endingMist) R.endingMist.visible = false;
+        if (R.endingWinGlow) R.endingWinGlow.intensity = 0;
+        W.set('snow', false);
+        W.setLight(G.LIGHT.golden);
         const book = move({ p0: [2.2, 1.45, 1.55], p1: [2.45, 1.2, 1.9], l0: [2.9, 0.8, 2.05], l1: [2.9, 0.8, 2.05], dur: 12000, fov0: 44, fov1: 34, shake: 0.3 });
-        await black(false, 1500);
-        await all([book, caps([['年初一的早上，弟弟在名册上，<br>一笔一画补上了哥哥的名字：沈平。', 4200], ['名册的最后一页，<br>是十二年前一行歪歪扭扭的小字：', 3800], ['我想留下来。', 3600, 'big kai']])]);
+        await all([book, (async () => { await black(false, 1500); await caps([['年初一的早上，弟弟在名册上，<br>一笔一画补上了哥哥的名字：沈平。', 4200], ['名册的最后一页，<br>是十二年前一行歪歪扭扭的小字：', 3800], ['我想留下来。', 3600, 'big kai']]); })()]);
       } else {
         await cap('年初一的早上，四盏灯都还亮着。<br>祠堂里，再也没有人半夜剪灯芯。', 4200);
       }
       await black(true, 2200);
     } catch (e) { if (e !== SKIP) console.error(e); else G.Audio.stopVoice && G.Audio.stopVoice(); }
+    if (R.beddingGroup) R.beddingGroup.visible = true;
+    W.show('pingOnBed', false); W.show('pingCoffin', false);
+    if (R.coffinLight) R.coffinLight.intensity = 0;
+    if (R.endingMist) R.endingMist.visible = false;
+    if (R.endingWinGlow) R.endingWinGlow.intensity = 0;
+    W.candleOut(false);
     shadows.forEach(s => s.remove());
     end();
     $('cineBlack').style.transition = 'none'; $('cineBlack').style.opacity = 0; $('fade').style.opacity = 1;

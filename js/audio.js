@@ -236,18 +236,28 @@ G.Audio = (function () {
       if (musicBuf[want]) play(musicBuf[want]);
       else ac.decodeAudioData(b64buf(G.MUSIC[want])).then(b => { musicBuf[want] = b; play(b); }).catch(e => console.warn('music', e));
     },
-    // ---------- 台词配音：按角色与台词文字找到对应的录音，返回时长（毫秒） ----------
+    // ---------- 台词配音：按当前语言（中/英）、角色与台词文字找到对应的录音，返回时长（毫秒） ----------
     async voice(text, who) {
-      if (!ac || !G.VOICES) return 0;
+      const en = !!(G.I18N && G.I18N.isEn && G.VOICES_EN);
+      const bank = en ? G.VOICES_EN : G.VOICES;
+      if (!ac || (!bank && !G.VOICES)) return 0;
       const my = ++voiceSeq; this.stopVoice();   // 新的一句开始，上一句立刻停，绝不叠在一起
       if (G.skipFast) return 0;   // 正在快进跳过剧情：不念
       const rawKey = normLine(text);
       const roleHint = !who ? 'narrator' : /祖父|沈老/.test(who) ? 'grandpa' : /母亲|柳氏/.test(who) ? 'mother' : /父亲|沈德/.test(who) ? 'father' : /沈安|小孩|弟弟|井里/.test(who) ? 'boy' : '';
-      const key = (roleHint && G.VOICES[roleHint + '|' + rawKey]) ? (roleHint + '|' + rawKey) : rawKey;
-      const v = G.VOICES[key]; if (!v) return 0;
+      const pickFrom = b => {
+        if (!b) return null;
+        const k = (roleHint && b[roleHint + '|' + rawKey]) ? (roleHint + '|' + rawKey) : rawKey;
+        return b[k] ? [k, b[k]] : null;
+      };
+      let hit = pickFrom(bank), usedEn = en && !!hit;
+      if (!hit && en) { hit = pickFrom(G.VOICES); usedEn = false; }
+      if (!hit) return 0;
+      const [key, v] = hit;
+      const cacheKey = (usedEn ? 'en|' : 'zh|') + key;
       const [role, b64] = v; const rate = { grandpa: 0.97, father: 1, mother: 1, boy: 1.04, narrator: 1 }[role] || 1;
-      let buf = voiceBuf[key];
-      if (!buf) { try { buf = voiceBuf[key] = await ac.decodeAudioData(b64buf(b64)); } catch (e) { return 0; } }
+      let buf = voiceBuf[cacheKey];
+      if (!buf) { try { buf = voiceBuf[cacheKey] = await ac.decodeAudioData(b64buf(b64)); } catch (e) { return 0; } }
       if (my !== voiceSeq) return 0;   // 解码的这一会儿又有新的一句要念了，这句就不念了
       this.stopVoice();
       const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;

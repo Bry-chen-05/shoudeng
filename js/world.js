@@ -592,7 +592,57 @@ G.World = {
       for (let i = 0; i < qp.count; i++) { const x = qp.getX(i), y = qp.getY(i), z = qp.getZ(i); const e = Math.max(Math.abs(x) / 0.725, Math.abs(z) / 0.43); if (y > 0) qp.setY(i, y - Math.pow(e, 6) * 0.07 + Math.sin(x * 9) * 0.006); }
       qg.computeVertexNormals(); const q = new T.Mesh(qg, std({ map: qt, roughness: 1 })); q.position.set(0.17, 0.08, 0); q.castShadow = q.receiveShadow = true; mat.add(q);
       const pl = new T.Mesh(new T.CapsuleGeometry(0.07, 0.42, 6, 12), std({ color: 0x8a7a62, roughness: 1 })); pl.rotation.x = Math.PI / 2; pl.scale.set(1.1, 1, 0.75); pl.position.set(-0.72, 0.085, 0); pl.castShadow = true; mat.add(pl); }
-    tag(mat, 'bedding');
+    tag(mat, 'bedding'); refs.beddingGroup = mat;
+    // v3.2 结局演出专用（平时隐藏）：① 铺盖上躺着七岁平儿（白布盖脸）；② 同位置一口旧薄木棺
+    { const clothMat = std({ color: 0xcfc4ae, roughness: 0.96, side: T.DoubleSide });
+      const pingOnBed = group(5.6, 0, 2.0); prop('pingOnBed', pingOnBed, false);
+      // 七岁孩子身量（约 1.05m）静静躺在被褥下，脸盖着泛黄粗麻白布
+      const torso = new T.Mesh(new T.CapsuleGeometry(0.11, 0.56, 6, 14), std({ color: 0x26324a, roughness: 1 }));
+      torso.rotation.z = Math.PI / 2; torso.scale.set(0.72, 1, 1.35); torso.position.set(0.06, 0.16, 0); pingOnBed.add(torso);
+      const head = new T.Mesh(new T.SphereGeometry(0.115, 14, 12), clothMat);
+      head.scale.set(1.12, 0.72, 0.96); head.position.set(-0.56, 0.17, 0); pingOnBed.add(head);
+      // 盖脸布自然垂褶
+      const veilGeo = new T.PlaneGeometry(0.46, 0.42, 8, 8);
+      const vp = veilGeo.attributes.position;
+      for (let i = 0; i < vp.count; i++) {
+        const vx = vp.getX(i), vy = vp.getY(i);
+        const r = Math.hypot(vx * 2.4, vy * 2.6);
+        vp.setZ(i, Math.max(0, 0.085 - r * 0.065) + Math.sin(vx * 18) * 0.008);
+      }
+      veilGeo.computeVertexNormals();
+      const veil = new T.Mesh(veilGeo, clothMat); veil.rotation.x = -Math.PI / 2; veil.position.set(-0.55, 0.175, 0); pingOnBed.add(veil);
+
+      // 一口旧薄木棺（中式七岁孩童薄棺：头宽尾窄、暗旧杉木、两条木长凳垫底、棺盖微缝透出一角白布）
+      const pingCoffin = group(5.6, 0, 2.0); prop('pingCoffin', pingCoffin, false);
+      const cofWood = std({ map: tex(X.wood(29, [26, 17, 11], [54, 36, 22])), roughness: 0.88 });
+      const cofDark = std({ color: 0x1a110a, roughness: 0.92 });
+      // 两条垫棺矮木凳
+      for (const bx of [-0.46, 0.44]) {
+        box(0.14, 0.05, 0.68, cofDark, bx, 0.21, 0, { parent: pingCoffin });
+        for (const bz of [-0.26, 0.26]) box(0.05, 0.21, 0.05, cofDark, bx, 0.105, bz, { parent: pingCoffin });
+      }
+      // 梯形薄棺箱身（x: -0.78 头宽 0.56/高 0.42 → +0.66 尾窄 0.36/高 0.32）
+      const mkTrap = (len, w0, w1, h0, h1, matC) => {
+        const g = new T.BoxGeometry(len, 1, 1, 1, 1, 1);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), k = (x / len) + 0.5;
+          const w = w0 + (w1 - w0) * k, h = h0 + (h1 - h0) * k;
+          p.setZ(i, p.getZ(i) * w);
+          p.setY(i, (p.getY(i) + 0.5) * h);
+        }
+        g.computeVertexNormals();
+        return new T.Mesh(g, matC);
+      };
+      const cofBody = mkTrap(1.44, 0.58, 0.38, 0.38, 0.29, cofWood); cofBody.position.set(-0.04, 0.23, 0); cofBody.castShadow = cofBody.receiveShadow = true; pingCoffin.add(cofBody);
+      // 棺盖（略宽出边缘、微斜一丝细缝，缝中露出一角泛黄盖脸布）
+      const cofLid = mkTrap(1.50, 0.64, 0.44, 0.075, 0.06, cofWood); cofLid.position.set(-0.04, 0.60, 0.015); cofLid.rotation.y = 0.025; cofLid.castShadow = true; pingCoffin.add(cofLid);
+      // 棺头一角垂出的白麻布与旧红漆木榫条
+      const peekCloth = plane(0.24, 0.18, clothMat, -0.52, 0.59, 0.26, 0.12, { parent: pingCoffin }); peekCloth.rotation.x = 0.45;
+      box(0.05, 0.42, 0.60, cofDark, -0.75, 0.43, 0, { parent: pingCoffin });
+      box(0.04, 0.33, 0.40, cofDark, 0.68, 0.38, 0, { parent: pingCoffin });
+      const cofLight = new T.PointLight(0xc8d2dc, 0, 4.5, 2); cofLight.position.set(5.15, 1.85, 1.45); root.add(cofLight); refs.coffinLight = cofLight;
+    }
     // 祖父的木箱（两位数锁）
     const chest = group(6.6, 0, 0.75); refs.chestGroup = chest;
     box(0.6, 0.5, 0.8, M.woodL, 0, 0.25, 0, { parent: chest });
@@ -921,7 +971,41 @@ G.World = {
     hangLantern(0, 3.15, 2.3, 1.0, H);                   // 前堂靠门
     hangLantern(-1.0, 2.6, 8.15, 1.0, 3.0);               // 天井大门两盏
     hangLantern(1.0, 2.6, 8.15, 1.0, 3.0);
+    hangLantern(-1.32, 2.86, DD + 0.38, 0.92, H - 0.15, 1.9);  // 前堂门檐外两盏红灯笼（门外收尾镜头暖光层次）
+    hangLantern(1.32, 2.86, DD + 0.38, 0.92, H - 0.15, 1.9);
     hangLantern(0.9, 2.75, -4.2, 0.9, HH, 1.6);          // 后堂
+    // 远山、山谷薄雾与窗格暖光（v3.2 门外收尾镜头重做：远山/雪/雾/灯笼/窗格层次）
+    { const mTex = tex(X.mountains());
+      const mkRidge = (w, h, x, y, z, ry, col, op) => {
+        const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: mTex, color: col, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide }));
+        m.position.set(x, y, z); m.rotation.y = ry; root.add(m); return m;
+      };
+      // 三层远山轮廓环抱山坳（北侧主峰在祠堂屋脊之后，东西南侧遥相呼应）
+      mkRidge(42, 16, 0, 5.4, -18.5, 0, 0x262e3a, 0.92);
+      mkRidge(66, 24, -6, 8.2, -31.0, 0.04, 0x384354, 0.78);
+      mkRidge(96, 32, 8, 11.2, -46.0, -0.03, 0x525e6e, 0.56);
+      mkRidge(44, 15, -21, 5.2, -4, Math.PI / 2, 0x2c3442, 0.85);
+      mkRidge(44, 15, 21, 5.2, -4, -Math.PI / 2, 0x2c3442, 0.85);
+      mkRidge(52, 16, 0, 5.0, 26, Math.PI, 0x2a3240, 0.82);
+      // 结局门外低空飘动的山谷晨雾（平时隐藏，结局门外镜头开启）
+      const mistG = new T.Group(); mistG.visible = false; root.add(mistG); refs.endingMist = mistG;
+      const mistParts = [];
+      for (let i = 0; i < 16; i++) {
+        const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xcfd6de, transparent: true, opacity: 0.14 + (i % 3) * 0.04, depthWrite: false }));
+        const sx = (i - 7.5) * 1.6 + Math.sin(i * 2.1) * 0.8;
+        const sy = 0.65 + (i % 4) * 0.62;
+        const sz = i < 8 ? (3.8 + (i % 4) * 1.15) : (-10.5 - (i % 4) * 2.4);
+        sp.position.set(sx, sy, sz); sp.scale.set(5.2 + (i % 3) * 1.6, 1.9 + (i % 2) * 0.7, 1);
+        mistG.add(sp); mistParts.push({ sp, x0: sx, ph: i * 0.9 });
+      }
+      updaters.push((t) => {
+        if (!mistG.visible) return;
+        for (const m of mistParts) m.sp.position.x = m.x0 + Math.sin(t * 0.18 + m.ph) * 0.9;
+      });
+      // 前堂窗格内侧暖光（结局门外回望时，从木格窗纸透出柔和的琥珀暖光）
+      const endWinGlow = new T.PointLight(0xffb464, 0, 5.5, 2);
+      endWinGlow.position.set(-1.9, 1.65, DD - 0.18); root.add(endWinGlow); refs.endingWinGlow = endWinGlow;
+    }
     // 供桌香炉升起的香烟
     const SM = 70, smPos = new Float32Array(SM * 3), smAge = new Float32Array(SM);
     for (let i = 0; i < SM; i++) { smAge[i] = Math.random(); }

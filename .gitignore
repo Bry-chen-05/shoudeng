@@ -24,6 +24,7 @@ assets/voice_旧_*/
 assets/voice_ref/
 assets/voice_ref_旧_*/
 tools/qwen3_candidates/
+tools/qwen3_candidates_en/
 tools/qwen3_test/
 __pycache__/
 *.pyc

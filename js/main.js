@@ -288,7 +288,8 @@ window.G = window.G || {};
   }
   const endingPreview = new URLSearchParams(location.search).get('ending') === '1';
   if (endingPreview) {
-    $('startBtn').textContent = '播放完整结尾 CG';
+    $('startBtn').dataset.preview = '1';
+    $('startBtn').textContent = (G.I18N && G.I18N.isEn) ? 'Preview Ending CG' : '播放完整结尾 CG';
     $('startBtn').addEventListener('click', async () => {
       G.Audio.init();
       $('title').classList.add('gone');

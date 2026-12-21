@@ -781,24 +781,8 @@ G.LIGHT = {
     c.W.set("fifthOut", true);
     c.A.blow && c.A.blow();
     await wait(900);
-    // 结尾黑屏前惊悚闪切：东厢病床上躺着人与空床快速来回闪两次，再彻底暗下
-    { const P = c.P, ox = P.pos.x, oz = P.pos.z, oy = P.yaw, op = P.pitch, fadeEl = document.getElementById('fade');
-      const flashBed = async (mode, ms) => {
-        c.W.set('grandpa', mode); P.pos.set(4.55, 0, 0.8); P.yaw = -0.58; P.pitch = -0.14;
-        if (fadeEl) { fadeEl.style.transition = 'none'; fadeEl.style.opacity = 0; }
-        await wait(ms);
-        if (fadeEl) { fadeEl.style.opacity = 1; }
-        await wait(90);
-      };
-      await flashBed('lie', 170);
-      await flashBed('none', 140);
-      await flashBed('lie', 150);
-      await flashBed('none', 120);
-      P.pos.set(ox, 0, oz); P.yaw = oy; P.pitch = op;
-    }
-    await wait(600);
     if (c.S.flags.family) c.S.flags.family.forEach(s => s.remove());
-    if (G.Cine) await G.Cine.ending(egg);   // 结尾 CG：完整的故事
+    if (G.Cine) await G.Cine.ending(egg);   // 结尾 CG：床与棺材来回闪 + 完整故事 + 门外收尾
     c.finish(egg);
   }
 })();

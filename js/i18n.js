@@ -696,21 +696,20 @@ G.I18N = (function () {
     '……咳。': '...*cough*.',
     '子时了。别待在前堂……': 'It is midnight. Do not linger in the Main Hall...',
     '门口的木板好像还可以写字。想直接睡，就点铺盖。': 'You can still write on the front door board. Click your bedding if you wish to sleep anyway.',
-    '直接睡下？': 'Sleep Directly?',
-    '直接睡吧': 'Sleep Now',
-    '先去门口看看': 'Check Front Door First',
-    '注：祖父的灯无人动，人过一夜自然烧短一分。': 'Note: Nobody touches Grandfather\'s lamp—each night burns 0.1 cun naturally.',
     '昨日刻度': 'Yesterday\'s mark',
-    '在浏览器里玩时，直接关掉这个标签页就行': 'When playing in a browser, simply close this tab.',
-    '已关': 'Muted',
-    '关': 'Off',
     '已亮': 'Lit',
     '未亮': 'Unlit',
-    '无': 'None',
     '你问：': 'You asked: ',
-    '尚能撑坐（守口如瓶）': 'Sitting upright (tight-lipped)',
-    '卧病咳喘（言语动摇）': 'Bedridden & coughing (wavering)',
-    '灯芯将尽（不再隐瞒）': 'Wick nearly spent (hiding nothing)',
+    '去后堂，到第五盏灯前面': 'Go to the Rear Hall and stand before the fifth lamp',
+    '去后堂，第五盏灯前面': 'Go to the Rear Hall, before the fifth lamp',
+    '后堂里有人。躲到供台旁边的暗处': 'Someone is in the Rear Hall. Hide in the shadows beside the offering table',
+    '躲到后堂供台旁边的暗处': 'Hide in the shadows beside the Rear Hall offering table',
+    '躲到屏风后面': 'Hide behind the wooden screen',
+    '躲到屏风后面，看看前堂半夜会发生什么': 'Hide behind the screen and watch what happens at midnight',
+    '躲到屏风后面，看看半夜是谁来剪灯': 'Hide behind the screen and see who cuts the wicks at midnight',
+    '四处看看': 'Look around the hall',
+    '看看': 'Inspect',
+    '量灯芯': 'Measure',
     // ---- 45 条线索详述（J 笔记本） ----
     '“福寿绵延”匾下，祖父讲起北斗借寿的老话：诚心的人，能把自己的寿借给至亲。讲到一半，他就不往下说了。': 'Beneath the "Longevity Endures" plaque, Grandfather mentions the legend of borrowing years via the Big Dipper—then stops mid-sentence.',
     '后堂的布帘后面透出一股暖气，比前堂暖和得多。腊月里，谁在后堂点着火？': 'Warm air drifts from behind the Rear Hall curtain, far warmer than the Main Hall. Who keeps a fire burning back there in dead winter?',
@@ -797,12 +796,9 @@ G.I18N = (function () {
     '他娘每天夜里给平儿剪一寸……剪了多少年，那罐灰底下刻着。一年，三百六十五夜。': 'Mother cut 1 cun every single night for Ping... check the tally marks under the ash jar. 365 nights a year.',
     '十二年……四、三、八、〇。': 'Twelve years... 4, 3, 8, 0.',
     '哥哥……后堂的帘子……': 'Brother... the Rear Hall curtain...',
-    // ---- 铜锁铭牌与轮字（确保英文版锁面全英化） ----
-    '一 夜 所 失': 'LOST IN ONE NIGHT',
-    '四 夜 去 向': 'FOUR NIGHTS MISSING',
+    // ---- 铜锁铭牌（确保英文版锁面全英化，不重复定义已有轮字） ----
     '十 二 年': 'TWELVE YEARS',
     '借 寸 实 得': 'CUT 1 CUN · GAINED',
-    '子': 'Son', '母': 'Mom', '祖': 'Elder', '父': 'Dad', '寸': 'Cun', '分': 'Fen',
     // ---- v3.1 第 4 / 6 / 7 天推理化新增文案 ----
     '今儿扫尘，把供桌底下清理干净。': 'Today is dust-sweeping day. Clean underneath the altar table.',
     '扫尘日，把供桌底下清理干净': 'Dust-sweeping day — clean underneath the altar table',
@@ -1110,7 +1106,7 @@ G.I18N = (function () {
       <h2>AI Craft & Workflow</h2>
       <p><b>Life Lamp (寿灯)</b> is a 3D Chinese folk-horror mystery built for <b>AI Browser Game Jam 6</b> (Theme: <i>SHAPE UP</i> — aligning lamp wicks, ancestral silhouettes, constellations, and torn memories to uncover the shape of a lingering soul).</p>
       <ul class="clues">
-        <li><b>Progressive 3-Stage AI Voice Acting (Local Qwen3-TTS-1.7B MLX)</b><span>Every voice line is synthesized locally in Mandarin with zero robotic cadence. Grandfather's voice gradually declines across 3 clinical stages (Days 1–4 → 5–7 → 8–10) as his Life Lamp wick burns down.</span></li>
+        <li><b>Bilingual Progressive AI Voice Acting (Local Qwen3-TTS-1.7B MLX)</b><span>Full Mandarin and English voice acting synthesized locally with zero cloud latency. In both languages, Grandfather's voice gradually declines across 3 clinical stages (Days 1–4 → 5–7 → 8–10) as his Life Lamp wick burns down.</span></li>
         <li><b>Procedural 3D PBR Pipeline (Blender 5.x Python + Cycles Baking)</b><span>Bronze Bagua mirror, lotus oil lamps, Xuande tripod censer, braided cushions, chests, and ancestral tablets were scripted in Python, baked to PBR maps, and packed into lightweight WebGL GLBs.</span></li>
         <li><b>Interactive In-Game Systems & Bilingual Localization</b><span>Built in zero-dependency Three.js with HDR Bloom/ACES grading, offline semantic Grandfather Q&A, interactive Big Dipper / torn-note / live-3D tablet puzzles, and full CN/EN subtitles over original Mandarin voice acting.</span></li>
       </ul>
@@ -1118,7 +1114,7 @@ G.I18N = (function () {
       <h2>AI 全栈制作工艺说明</h2>
       <p><b>《寿灯 · 祠堂十日》</b>是一款结合中式民俗微恐叙事与全流程 AI 协作的 3D WebGL 密室解谜游戏（适配 <b>AI Browser Game Jam 6</b> 主题 <i>SHAPE UP</i>：修整命灯、对齐烟熏轮廓、点亮北斗星形、拼合碎纸记忆）。</p>
       <ul class="clues">
-        <li><b>十日病情三阶段渐进 AI 配音（本地 Qwen3-TTS-1.7B MLX）</b><span>全剧采用纯正标准普通话原生演绎，祖父嗓音随命灯灯芯缩短按第 1～4 天（清瘦干哑）→ 第 5～7 天（卧病虚弱）→ 第 8～10 天（垂危嘶哑）三阶段自然递进。</span></li>
+        <li><b>中英双语十日三阶段渐进 AI 配音（本地 Qwen3-TTS-1.7B MLX）</b><span>全剧中英文双语原生演绎，祖父嗓音在两种语言下均随命灯灯芯缩短按第 1～4 天（清瘦干哑）→ 第 5～7 天（卧病虚弱）→ 第 8～10 天（垂危嘶哑）三阶段自然递进。</span></li>
         <li><b>Blender Python 程序化 3D 建模与 Cycles PBR 烘焙</b><span>青铜八卦古镜、莲座命灯、宣德铜炉、编织蒲团、铜包角木箱与北斗木匣均由 Python 脚本建模烘焙导出轻量 GLB。</span></li>
         <li><b>零依赖 WebGL 渲染、自由追问与中英双语</b><span>纯前端 Three.js + HDR Bloom/ACES 电影调色，内置免 Key 东厢语义追问系统与完整中英双语字幕切换。</span></li>
       </ul>
