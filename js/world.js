@@ -1335,6 +1335,7 @@ G.World = {
     const rayTargets = []; root.traverse(o => { if (pickable(o)) rayTargets.push(o); });
     // ---------- Blender 做的精细模型：载入后替换原来方方正正的几何体 ----------
     async function loadAssets() {
+      if (!G.ASSETS && G.assetsReady) await G.assetsReady;   // itch 版：模型是单独下载的，等它下完
       if (!G.ASSETS || !T.GLTFLoader) return false;
       const L = new T.GLTFLoader();
       const toBuf = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };

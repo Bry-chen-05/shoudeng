@@ -168,6 +168,7 @@ def zh_to_en(text: str, i18n: dict) -> str:
 
 def clean_en_for_tts(t: str) -> str:
     t = t.replace("<br>", " ")
+    t = t.replace("&nbsp;", " ")
     t = re.sub(r"<[^>]+>", "", t)
     t = re.sub(r"\*cough\*", "...", t, flags=re.I)
     t = t.replace("(", "").replace(")", "").replace("（", "").replace("）", "")

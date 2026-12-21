@@ -14,10 +14,13 @@ inline < index.html > "dist/寿灯.html"
 echo "已生成 dist/寿灯.html"
 
 rm -rf dist/itch && mkdir -p dist/itch
-perl -0pe 's{<script src="js/voices\.js"></script>\s*<script src="js/voices_en\.js"></script>}{<script src="js/voice_loader.js"></script>}' index.html | inline > dist/itch/index.html
+perl -0pe 's{<script src="js/assets\.js"></script>\s*}{}; s{<script src="js/music\.js"></script>\s*}{}; s{<script src="js/voices\.js"></script>\s*<script src="js/voices_en\.js"></script>}{<script src="js/voice_loader.js"></script>}' index.html | inline > dist/itch/index.html
 grep -q "G.loadVoices" dist/itch/index.html || { echo "itch 版没换上配音加载器" >&2; exit 1; }
+grep -q "G.ASSETS = {" dist/itch/index.html && { echo "itch 版里还内联着模型" >&2; exit 1; }
 cp js/voices.js dist/itch/voices_zh.js
 cp js/voices_en.js dist/itch/voices_en.js
+cp js/assets.js dist/itch/assets.js
+cp js/music.js dist/itch/music.js
 rm -f dist/shoudeng-itch-html5.zip
-(cd dist/itch && zip -q -9 ../shoudeng-itch-html5.zip index.html voices_zh.js voices_en.js)
+(cd dist/itch && zip -q -9 ../shoudeng-itch-html5.zip index.html assets.js music.js voices_zh.js voices_en.js)
 echo "已生成 dist/itch/ 和 dist/shoudeng-itch-html5.zip（itch 版，配音按语言加载）"

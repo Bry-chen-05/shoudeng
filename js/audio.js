@@ -267,7 +267,9 @@ G.Audio = (function () {
       if (my !== voiceSeq) return 0;   // 解码的这一会儿又有新的一句要念了，这句就不念了
       this.stopVoice();
       const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
-      const g = ac.createGain(); g.gain.value = role === 'narrator' ? 0.85 : 1;
+      // 各角色录音响度不一样（实测有声部分的均值，英文父亲比旁白小 4～5 dB、男孩和母亲大 4 dB；中文男孩偏小），按语言和角色拉平
+      const ROLE_DB = usedEn ? { boy: -3.9, father: 4.5, mother: -3.9, grandpa: 0, narrator: 0 } : { boy: 2.6, grandpa: 1.4, father: -2.4, mother: -0.9, narrator: 0 };
+      const g = ac.createGain(); g.gain.value = (role === 'narrator' ? 0.85 : 1) * Math.pow(10, (ROLE_DB[role] || 0) / 20);
       s.connect(g); g.connect(voiceBus); s.start(); curVoice = s;
       // 说话时配乐自动让一让（先取消旧的包络，避免连续台词打架）
       if (musicDuck) {

@@ -280,6 +280,12 @@ window.G = window.G || {};
   let beginP = null;
   function begin(demo, saveData) { return beginP || (beginP = beginInner(demo, saveData)); }
   async function beginInner(demo, saveData) {
+    if (G.waitLoads) {   // itch 版：模型、音乐、配音在后台下载，开场前等它们下完，免得开头几句没声音、东西没换上模型
+      const sb = $('startBtn'), cb = $('continueBtn'), en = G.I18N && G.I18N.isEn;
+      for (const b of [sb, cb]) if (b) { b.disabled = true; b.dataset.label = b.textContent; b.textContent = en ? 'Loading…' : '载入中……'; }
+      await G.waitLoads();
+      for (const b of [sb, cb]) if (b) { b.disabled = false; b.textContent = b.dataset.label; }
+    }
     G.Audio.init(); $("title").classList.add("gone"); if (demo) { dragLook = true; document.body.classList.add("demo"); } else lock();
     started = true; $("hud").classList.remove("hidden");
     if (!saveData && G.Cine) await G.Cine.opening();   // 续档直接回到当天清早，不重播片头
