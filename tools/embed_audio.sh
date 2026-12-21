@@ -38,8 +38,9 @@ for raw in lines:
     out.append(f'  "{esc(emit_key)}": ["{role}", "{b64}"],')
 
 out.append("};")
-music_b64 = base64.b64encode((root / "assets/audio/music_day.m4a").read_bytes()).decode("ascii")
-out.append(f'G.MUSIC = {{ day: "{music_b64}" }};')
 (root / "js/voices.js").write_text("\n".join(out) + "\n", encoding="utf-8")
+# 背景音乐单独放进 js/music.js：itch 网页版按语言只下载一份配音，音乐不能跟着中文配音走（3.6.0～3.7.1 英文 itch 版因此没有音乐）
+music_b64 = base64.b64encode((root / "assets/audio/music_day.m4a").read_bytes()).decode("ascii")
+(root / "js/music.js").write_text("// 由 tools/embed_audio.sh 生成，不要手改。背景音乐（两种语言共用）。\nwindow.G = window.G || {};\n" + f'G.MUSIC = {{ day: "{music_b64}" }};\n', encoding="utf-8")
 PY
 ls -la js/voices.js
