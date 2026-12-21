@@ -392,3 +392,22 @@ html[lang="en"] .panel h2 { letter-spacing: 0.12em; }
 #titleChapters button { display: block; width: 100%; margin: 6px 0; font: inherit; font-size: 15px; color: #efe2c4; background: rgba(120, 30, 18, .35); border: 1px solid rgba(200, 150, 80, .35); padding: 8px 14px; cursor: pointer; letter-spacing: .06em; }
 #titleChapters button:hover { background: rgba(150, 40, 24, .55); }
 #titleChapters button.close { background: transparent; opacity: .7; margin-top: 12px; }
+
+/* 矮屏幕（itch 嵌入框 960×540 等）：标题页整体收紧，并让内容从右上角按钮那一排下面开始，不再被按钮压住 */
+@media (max-height: 760px) {
+  #title { padding: 54px 0 12px; box-sizing: border-box; }
+  #title .inner { max-height: 100%; }
+  .title-top-bar { top: 10px; right: 12px; gap: 8px; }
+  .title-chip { font-size: 12px; padding: 4px 10px; }
+  #title .sub { font-size: 13px; letter-spacing: 6px; }
+  #title h1, #title.hasCover h1 { font-size: clamp(40px, 11vh, 96px); margin-top: 4px; }
+  html[lang="en"] #title h1 { font-size: clamp(36px, 9vh, 76px); }
+  html[lang="en"] #title .sub { font-size: 12px; letter-spacing: 4px; }
+  #title .chapter { font-size: 13px; margin-top: 2px; }
+  #title .desc, #title.hasCover .desc { margin: 2.2vh 0; line-height: 1.65; font-size: clamp(12px, 2.3vh, 15px); }
+  #title button { font-size: 17px; padding: 9px 30px 9px 36px; }
+  #title .keys { margin-top: 2.2vh; font-size: 12px; }
+}
+@media (max-width: 1100px) {
+  #title.hasCover .inner { max-width: 42vw; margin-right: 4vw; }
+}
