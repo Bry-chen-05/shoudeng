@@ -411,3 +411,55 @@ html[lang="en"] .panel h2 { letter-spacing: 0.12em; }
 @media (max-width: 1100px) {
   #title.hasCover .inner { max-width: 42vw; margin-right: 4vw; }
 }
+
+/* 3.8.0 英文排版精修：英文模式不再借用宋体/楷体里的拉丁字形，换成系统自带的英文文学衬线体（不加外链、不增体积）。
+   末尾保留中文字体兜底，个别仍显示的汉字（印章等）照样用宋/楷渲染。中文模式完全不受影响。 */
+html[lang="en"] {
+  --song: "Baskerville", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", "Songti SC", "STSong", serif;
+  --kai: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, "Kaiti SC", "STKaiti", serif;
+}
+/* 手写纸条、日记、名册墨迹：柔和斜体，像真的英文手写墨迹 */
+html[lang="en"] .kai, html[lang="en"] .ink, html[lang="en"] .comic-back span, html[lang="en"] ol.rules { font-style: italic; }
+html[lang="en"] .kai.big2 { line-height: 1.55; letter-spacing: 0.01em; }
+html[lang="en"] .comic-back span { letter-spacing: 0.02em; font-size: 30px; }
+html[lang="en"] .plate, html[lang="en"] .dial .lab { letter-spacing: 0.04em; }
+/* 方块字用的大字距收成英文自然字距 */
+html[lang="en"] #prompt { letter-spacing: 0.03em; }
+html[lang="en"] #objective { letter-spacing: 0.01em; }
+html[lang="en"] #objective .label, html[lang="en"] #inv .label { letter-spacing: 0.12em; }
+html[lang="en"] #subtitle { letter-spacing: 0.01em; line-height: 1.5; }
+html[lang="en"] #toast, html[lang="en"] #objTip { letter-spacing: 0.01em; }
+html[lang="en"] .panel p, html[lang="en"] .panel li { letter-spacing: 0.01em; }
+html[lang="en"] .panel h3 { letter-spacing: 0.06em; }
+html[lang="en"] button.act { letter-spacing: 0.04em; }
+html[lang="en"] #panelClose, html[lang="en"] ul.clues li b, html[lang="en"] .regNote summary, html[lang="en"] .clueDays summary { letter-spacing: 0.03em; }
+html[lang="en"] .chap-grid button, html[lang="en"] .title-chip { letter-spacing: 0.04em; }
+html[lang="en"] #title .desc { letter-spacing: 0.01em; }
+html[lang="en"] #pause .page > button { letter-spacing: 0.1em; }
+html[lang="en"] #pause .row .lab, html[lang="en"] #pause .s, html[lang="en"] .ending .score, html[lang="en"] .ending .next { letter-spacing: 0.04em; }
+
+/* 英文转场章节卡：电影式居中、字距末尾补偿、固定短金线 */
+html[lang="en"] #daycard { text-align: center; transition: opacity 1.4s ease;
+  background: radial-gradient(ellipse 46% 30% at 50% 50%, rgba(6, 4, 2, .62), rgba(6, 4, 2, .28) 60%, rgba(6, 4, 2, 0) 100%); }
+html[lang="en"] #daycard .s { text-shadow: 0 0 12px rgba(0, 0, 0, .9); }
+html[lang="en"] #daycard .t, html[lang="en"] #daycard .s { max-width: 80vw; }
+html[lang="en"] #daycard .t {
+  font-family: var(--song); font-weight: 400; font-size: clamp(28px, 3.6vw, 42px);
+  letter-spacing: 0.26em; text-indent: 0.26em; line-height: 1.2; color: #eadbb6;
+  text-shadow: 0 0 24px rgba(0, 0, 0, .85);
+  transform: translateY(6px); transition: transform 2.2s cubic-bezier(.2, .6, .2, 1), letter-spacing 2.6s cubic-bezier(.2, .6, .2, 1), text-indent 2.6s cubic-bezier(.2, .6, .2, 1);
+}
+html[lang="en"] #daycard .s {
+  font-size: 13.5px; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; color: #b3a07a;
+  margin-top: 18px; padding-top: 0; border-top: none; line-height: 1.5;
+  opacity: 0; transform: translateY(4px); transition: opacity 1.6s ease .5s, transform 2.2s cubic-bezier(.2, .6, .2, 1) .5s;
+}
+html[lang="en"] #daycard .s::before {
+  content: ""; display: block; width: 44px; height: 1px; margin: 0 auto 16px;
+  background: linear-gradient(90deg, rgba(214, 180, 116, 0), rgba(226, 192, 128, .95) 30%, rgba(226, 192, 128, .95) 70%, rgba(214, 180, 116, 0));
+}
+html[lang="en"] #daycard .t:empty { display: none; }
+html[lang="en"] #daycard .t:empty + .s { margin-top: 0; font-size: 15px; letter-spacing: 0.16em; text-indent: 0.16em; text-transform: none; font-style: italic; color: #cdb98f; }
+html[lang="en"] #daycard .t:empty + .s::before, html[lang="en"] #daycard .s:empty::before { display: none; }
+html[lang="en"] #daycard.show .t { transform: none; letter-spacing: 0.22em; text-indent: 0.22em; }
+html[lang="en"] #daycard.show .s { opacity: 1; transform: none; }
