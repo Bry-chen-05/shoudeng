@@ -67,7 +67,7 @@ G.Story = function (world, player, camera) {
     const lab = i => o.labels && o.labels[i] ? `<div class="lab">${labTxt(o.labels[i])}</div>` : '';
     const dial = i => `<div class="dial">${lab(i)}<button data-d="${i}" data-s="1">▲</button><div class="num" id="d${i}">${dig(0)}</div><button data-d="${i}" data-s="-1">▼</button></div>`;
     UI.openPanel(`<h2>${o.title}</h2><p class="dim center">${o.desc || ''}</p>${o.plate ? `<div class="plate">${o.plate}</div>` : ''}
-      <div class="lock" id="lock">${v.map((_, i) => dial(i)).join('')}</div>
+      ${o.reg && regMini() ? `<div class="lockRow">${regMini()}<div class="lock" id="lock">${v.map((_, i) => dial(i)).join('')}</div></div>` : `<div class="lock" id="lock">${v.map((_, i) => dial(i)).join('')}</div>`}
       <div class="center"><button class="act" id="pull">${o.btn || '打开'}</button></div>
       <p class="dim center small">${(() => { const who = o.helper || day().helper || '祖父'; return G.I18N && G.I18N.isEn ? `Stuck? Ask ${G.I18N.t(who)}.` : `卡住了，可以去问问${who}。`; })()}</p>`, 'metal');
     document.querySelectorAll('.dial button').forEach(b => b.onclick = () => {
@@ -77,6 +77,14 @@ G.Story = function (world, player, camera) {
       if (v.join('') === o.code) { A.unlock(); UI.closePanel(); G.Main.relock(); o.onOk(); }
       else { A.clunk(); const l = document.getElementById('lock'); l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake'); }
     };
+  }
+  // 锁面板里的只读名册简表（默认折叠，不点开不占高度；只列已经记过的天，不给新数字）。第 5 天木箱要跨几天算账，省得来回跑东墙
+  function regMini() {
+    if (!(S.recorded >= 1 && !(S.recorded === 1 && !S.signed))) return '';
+    const en = G.I18N && G.I18N.isEn;
+    const rows = DAYS.slice(0, S.recorded).map(x => `<tr><td class="rel">${en ? 'Day ' + x.n : x.date.split(' ')[0]}</td>${x.lamps.map(v => `<td><span class="ink sm">${fmt(v)}</span></td>`).join('')}</tr>`).join('');
+    const burn = S.recorded >= 3 ? '<p class="dim small" style="margin:6px 0 0">注：祖父的灯无人动，人过一夜自然烧短一分。</p>' : '';
+    return `<details class="regNote regMini" open><summary>守祠名册 · 灯芯记录（已记 ${S.recorded} 天）</summary><table class="reg reg5"><tr><th>日子</th><th>沈老</th><th>沈德</th><th>柳氏</th><th>沈安</th></tr>${rows}</table>${burn}</details>`;
   }
   // 排序：点两个交换位置，排对了自动完成（支持 dock: true 底部悬浮栏，实时观察背后 3D 机关！）
   function orderPanel(o) {

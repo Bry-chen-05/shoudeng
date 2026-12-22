@@ -404,7 +404,7 @@ G.LIGHT = {
       registryMount(c) { const b = document.getElementById('regHand'); if (b) b.onclick = () => { b.outerHTML = c.trHtml('<p class="note">祖父的字旁边，有人用孩子的笔迹，一笔一笔描过一遍。那笔迹，和你的一样。</p>'); c.clue('script'); }; },
       h: {
         chest: { p: c => c.R.chestOpen ? '看看 · 木箱里' : c.S.step === 'chest' ? '开锁 · 祖父的木箱' : null, use(c) {
-          if (!c.R.chestOpen) return c.lockPanel({ title: '祖父的木箱', desc: '一把两轮的铜锁。箱盖上刻着几个字。', plate: '四 夜 去 向', labels: ['寸', '分'], code: '75', helper: '病中的祖父', onOk() { c.R.chestOpen = 1; diary(c); } });
+          if (!c.R.chestOpen) return c.lockPanel({ title: '祖父的木箱', desc: '一把两轮的铜锁。箱盖上刻着几个字。', plate: '四 夜 去 向', labels: ['寸', '分'], code: '75', helper: '病中的祖父', reg: true, onOk() { c.R.chestOpen = 1; diary(c); } });
           diary(c);
         } },
         grandpa: { p: () => '说话 · 病着的祖父', use(c) {

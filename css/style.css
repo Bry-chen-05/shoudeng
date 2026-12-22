@@ -463,3 +463,17 @@ html[lang="en"] #daycard .t:empty + .s { margin-top: 0; font-size: 15px; letter-
 html[lang="en"] #daycard .t:empty + .s::before, html[lang="en"] #daycard .s:empty::before { display: none; }
 html[lang="en"] #daycard.show .t { transform: none; letter-spacing: 0.22em; text-indent: 0.22em; }
 html[lang="en"] #daycard.show .s { opacity: 1; transform: none; }
+/* 3.8.1 锁面板里的折叠名册（深色铜锁面板上要换浅色字） */
+.panel.metal .regMini { margin: 12px auto 4px; max-width: 520px; background: rgba(236, 220, 184, .06); border-color: rgba(214, 180, 116, .3); text-align: left; }
+.panel.metal .regMini summary { color: #e2c48a; }
+.panel.metal .regMini .ink { color: #f1e2c0; }
+.panel.metal .regMini table.reg th { border-bottom-color: rgba(214, 180, 116, .4); }
+.panel.metal .regMini table.reg td { border-bottom-color: rgba(214, 180, 116, .18); }
+/* 名册和铜锁并排：不增加高度，矮屏（itch 960×540）也不会把“打开”按钮挤出去 */
+.lockRow { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 4px; }
+.lockRow .lock { margin: 0; flex: none; }
+.panel.metal .lockRow .regMini { margin: 0; flex: 1 1 auto; max-width: 330px; padding: 6px 8px; }
+.lockRow .regMini summary { font-size: 12px; }
+.lockRow .regMini table.reg td, .lockRow .regMini table.reg th { padding: 2px 5px; font-size: 13px; height: auto; line-height: 1.35; }
+.lockRow .regMini .ink.sm { font-size: 13px; }
+.lockRow .regMini .small { font-size: 11px; line-height: 1.35; }
